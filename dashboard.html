@@ -58,7 +58,7 @@
           class="tap-btn px-3.5 py-2 rounded-xl bg-white text-tea-800 hover:bg-cream-100 text-sm font-bold flex items-center gap-1.5 sm:hidden"
         >
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-          <span>หน้าเก็บผล</span>
+          <span>เก็บผลเทส</span>
         </a>
       </div>
 
@@ -101,7 +101,7 @@
           class="tap-btn px-3.5 py-2.5 rounded-xl bg-white text-tea-800 hover:bg-cream-100 text-sm font-bold hidden sm:flex items-center gap-1.5"
         >
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-          <span>หน้าเก็บผล</span>
+          <span>เก็บผลเทส</span>
         </a>
       </div>
     </div>
@@ -185,6 +185,17 @@
           <div id="kpi-winner" class="text-xl sm:text-2xl font-bold truncate">-</div>
           <div id="kpi-winner-score" class="text-xs text-amber-100 mt-0.5">-</div>
         </div>
+      </div>
+
+      <!-- Product Legend Block (ชื่อเรียกสั้นๆ พร้อมชื่อเต็ม) -->
+      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5 print-break-inside">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-base sm:text-lg font-bold text-tea-900 flex items-center gap-2">
+            <i data-lucide="tag" class="w-4 h-4 text-tea-600"></i>
+            รายการสินค้า (ชื่อเรียกสั้นๆ / ชื่อเต็ม)
+          </h3>
+        </div>
+        <div id="product-legend-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
 
       <!-- Overall Product Leaderboard & Chart -->
