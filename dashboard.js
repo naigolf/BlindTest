@@ -10,6 +10,18 @@ let dashState = {
   responses: []
 };
 let chartInstances = [];
+let criteriaChartMap = {}; // idx -> Chart instance
+let criteriaViewModes = {}; // criteriaId -> 'bar' | 'hbar' | 'table' | 'line' | 'stacked'
+
+function getProductShortName(p) {
+  if (!p) return '';
+  return (p.short_name && String(p.short_name).trim()) || (p.name && String(p.name).trim()) || (p.full_name && String(p.full_name).trim()) || p.id;
+}
+
+function getProductFullName(p) {
+  if (!p) return '';
+  return (p.full_name && String(p.full_name).trim()) || (p.name && String(p.name).trim()) || '';
+}
 
 const PALETTE = [
   '#2D5A3D', '#C88A3B', '#3B82F6', '#E11D48', '#8B5CF6',
@@ -25,10 +37,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function updateBackLink() {
   const apiUrl = TeaAPI.getApiUrl();
-  const link = document.getElementById('back-to-form-link');
-  if (link) {
-    link.href = apiUrl ? `index.html?api=${encodeURIComponent(apiUrl)}` : 'index.html';
-  }
+  const href = apiUrl ? `index.html?api=${encodeURIComponent(apiUrl)}` : 'index.html';
+  const linkMobile = document.getElementById('back-to-form-link');
+  const linkDesktop = document.getElementById('back-to-form-link-desktop');
+  if (linkMobile) linkMobile.href = href;
+  if (linkDesktop) linkDesktop.href = href;
 }
 
 async function loadDashboardData(sessionId = '') {
@@ -87,6 +100,8 @@ function onSessionChange(sessionId) {
 function destroyAllCharts() {
   chartInstances.forEach(c => { try { c.destroy(); } catch (e) {} });
   chartInstances = [];
+  Object.values(criteriaChartMap).forEach(c => { try { c.destroy(); } catch (e) {} });
+  criteriaChartMap = {};
 }
 
 // =========================================================================
@@ -341,37 +356,64 @@ function renderDashboard() {
   document.getElementById('kpi-criteria').textContent = (session.criteria || []).length;
 
   const winner = analytics.leaderboard[0];
-  document.getElementById('kpi-winner').textContent = winner ? winner.product.name : '-';
+  document.getElementById('kpi-winner').textContent = winner ? getProductShortName(winner.product) : '-';
   document.getElementById('kpi-winner-score').textContent =
     winner ? `คะแนนรวม ${winner.overallScore.toFixed(1)} / 100` : '-';
+
+  // Product Legend Block (ชื่อเรียกสั้นๆ + ชื่อเต็ม)
+  const legendGrid = document.getElementById('product-legend-grid');
+  if (legendGrid) {
+    legendGrid.innerHTML = (session.products || []).map((p, idx) => {
+      const shortName = getProductShortName(p);
+      const fullName = getProductFullName(p);
+      const color = PALETTE[idx % PALETTE.length];
+      return `
+        <div class="flex items-center gap-3 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
+          <span class="px-2.5 py-1 rounded-lg text-white text-sm font-bold shrink-0" style="background:${color}">
+            ${escapeHtml(shortName)}
+          </span>
+          <span class="text-sm font-medium text-gray-800 break-words leading-snug">
+            ${escapeHtml(fullName || shortName)}
+          </span>
+        </div>
+      `;
+    }).join('');
+  }
 
   // Leaderboard Table
   const tbody = document.getElementById('leaderboard-tbody');
   const medals = ['🥇', '🥈', '🥉'];
-  tbody.innerHTML = analytics.leaderboard.map((item, idx) => `
-    <tr class="hover:bg-cream-50">
-      <td class="py-3 px-2 text-center font-bold text-base">${medals[idx] || (idx + 1)}</td>
-      <td class="py-3 px-2 font-bold text-gray-800">${escapeHtml(item.product.name)}</td>
-      <td class="py-3 px-2">
-        <div class="flex items-center gap-2">
-          <div class="flex-1 h-2.5 rounded-full bg-cream-200 overflow-hidden max-w-[140px]">
-            <div class="h-full rounded-full ${idx === 0 ? 'bg-amber-500' : 'bg-tea-600'}" style="width:${Math.min(item.overallScore, 100).toFixed(1)}%"></div>
+  tbody.innerHTML = analytics.leaderboard.map((item, idx) => {
+    const shortName = getProductShortName(item.product);
+    const fullName = getProductFullName(item.product);
+    return `
+      <tr class="hover:bg-cream-50">
+        <td class="py-3 px-2 text-center font-bold text-base">${medals[idx] || (idx + 1)}</td>
+        <td class="py-3 px-2">
+          <div class="font-bold text-gray-800">${escapeHtml(shortName)}</div>
+          ${fullName && fullName !== shortName ? `<div class="text-xs text-gray-400">${escapeHtml(fullName)}</div>` : ''}
+        </td>
+        <td class="py-3 px-2">
+          <div class="flex items-center gap-2">
+            <div class="flex-1 h-2.5 rounded-full bg-cream-200 overflow-hidden max-w-[140px]">
+              <div class="h-full rounded-full ${idx === 0 ? 'bg-amber-500' : 'bg-tea-600'}" style="width:${Math.min(item.overallScore, 100).toFixed(1)}%"></div>
+            </div>
+            <span class="font-bold text-tea-800 w-10 text-right">${item.overallScore.toFixed(1)}</span>
           </div>
-          <span class="font-bold text-tea-800 w-10 text-right">${item.overallScore.toFixed(1)}</span>
-        </div>
-      </td>
-      <td class="py-3 px-2 text-xs text-gray-500 hidden sm:table-cell">
-        ${item.topAspect ? `เด่นด้าน: <strong class="text-tea-700">${escapeHtml(item.topAspect.name)}</strong> (${item.topAspect.score.toFixed(0)}%)` : '-'}
-      </td>
-    </tr>
-  `).join('');
+        </td>
+        <td class="py-3 px-2 text-xs text-gray-500 hidden sm:table-cell">
+          ${item.topAspect ? `เด่นด้าน: <strong class="text-tea-700">${escapeHtml(item.topAspect.name)}</strong> (${item.topAspect.score.toFixed(0)}%)` : '-'}
+        </td>
+      </tr>
+    `;
+  }).join('');
 
   // Overall Bar Chart
   const overallCtx = document.getElementById('overall-chart').getContext('2d');
   chartInstances.push(new Chart(overallCtx, {
     type: 'bar',
     data: {
-      labels: analytics.leaderboard.map(i => i.product.name),
+      labels: analytics.leaderboard.map(i => getProductShortName(i.product)),
       datasets: [{
         label: 'คะแนนรวม (เต็ม 100)',
         data: analytics.leaderboard.map(i => Number(i.overallScore.toFixed(1))),
@@ -392,6 +434,7 @@ function renderDashboard() {
   }));
 
   // Per-Criteria Cards
+  window._latestAnalytics = analytics;
   renderCriteriaBreakdown(session, analytics);
 
   // Voter Filter & Table
@@ -399,8 +442,27 @@ function renderDashboard() {
   voterSel.innerHTML = `<option value="">ผู้เทสทุกคน (${analytics.uniqueTesters.length} คน)</option>` +
     analytics.uniqueTesters.map(name => `<option value="${escapeAttr(name)}">${escapeHtml(name)}</option>`).join('');
 
-  window._latestAnalytics = analytics;
   renderVoterTable();
+}
+
+function getDefaultChartMode(criteriaType) {
+  return criteriaType === 'jar' ? 'stacked' : 'bar';
+}
+
+function getChartModeOptions(criteriaType) {
+  if (criteriaType === 'jar') {
+    return [
+      { value: 'stacked', label: 'กราฟแท่งซ้อน' },
+      { value: 'bar', label: 'กราฟแท่งแยกกลุ่ม' },
+      { value: 'table', label: 'ตารางเรียงลำดับ' }
+    ];
+  }
+  return [
+    { value: 'bar', label: 'กราฟแท่งแนวตั้ง' },
+    { value: 'hbar', label: 'กราฟแท่งแนวนอน' },
+    { value: 'table', label: 'ตารางเรียงลำดับ' },
+    { value: 'line', label: 'กราฟเส้น' }
+  ];
 }
 
 function renderCriteriaBreakdown(session, analytics) {
@@ -418,13 +480,15 @@ function renderCriteriaBreakdown(session, analytics) {
 
   grid.innerHTML = analytics.criteriaStats.map((cs, idx) => {
     const c = cs.criteria;
+    const mode = criteriaViewModes[c.id] || getDefaultChartMode(c.type);
+    const modeOpts = getChartModeOptions(c.type);
     let extraDetailHtml = '';
 
     if (c.type === 'ranking') {
       const sorted = [...products].sort((a, b) => cs.details[b.id].totalPoints - cs.details[a.id].totalPoints);
       extraDetailHtml = `
         <div class="mt-3 overflow-x-auto">
-          <table class="w-full text-xs text-left">
+          <table class="w-full text-xs sm:text-sm text-left">
             <thead class="text-gray-400 border-b border-cream-200">
               <tr>
                 <th class="py-1.5">สินค้า</th>
@@ -438,7 +502,7 @@ function renderCriteriaBreakdown(session, analytics) {
                 const s = cs.details[p.id];
                 return `
                   <tr>
-                    <td class="py-1.5 font-semibold text-gray-800">${escapeHtml(p.name)}</td>
+                    <td class="py-1.5 font-semibold text-gray-800">${escapeHtml(getProductShortName(p))}</td>
                     <td class="py-1.5 text-center">${s.avgRank ? s.avgRank.toFixed(2) : '-'}</td>
                     <td class="py-1.5 text-center font-bold text-amber-600">${s.firstPlaceCount} ครั้ง</td>
                     <td class="py-1.5 text-right font-bold text-tea-700">${s.totalPoints}</td>
@@ -455,12 +519,12 @@ function renderCriteriaBreakdown(session, analytics) {
         <div class="mt-3 space-y-2">
           <div class="text-xs font-bold text-gray-600">สรุปผลรายคู่ (Head-to-Head):</div>
           ${pairs.map(pr => {
-            const nameA = productMap[pr.a]?.name || pr.a;
-            const nameB = productMap[pr.b]?.name || pr.b;
+            const nameA = getProductShortName(productMap[pr.a]) || pr.a;
+            const nameB = getProductShortName(productMap[pr.b]) || pr.b;
             const pctA = pr.total > 0 ? Math.round((pr.aWins / pr.total) * 100) : 0;
             const pctB = pr.total > 0 ? Math.round((pr.bWins / pr.total) * 100) : 0;
             return `
-              <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 text-xs">
+              <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 text-xs sm:text-sm">
                 <div class="flex justify-between font-bold mb-1">
                   <span class="${pr.aWins >= pr.bWins ? 'text-tea-700' : 'text-gray-500'}">${escapeHtml(nameA)} (${pr.aWins} โหวต · ${pctA}%)</span>
                   <span class="${pr.bWins >= pr.aWins ? 'text-tea-700' : 'text-gray-500'}">${escapeHtml(nameB)} (${pr.bWins} โหวต · ${pctB}%)</span>
@@ -482,10 +546,10 @@ function renderCriteriaBreakdown(session, analytics) {
           ${sorted.map(p => {
             const s = cs.details.byProduct[p.id];
             return `
-              <div class="p-2 rounded-xl bg-cream-50 border border-cream-200 text-xs">
-                <div class="font-bold text-gray-800 truncate">${escapeHtml(p.name)}</div>
-                <div class="text-amber-600 font-bold text-sm mt-0.5">${s.avg.toFixed(2)} <span class="text-[10px] text-gray-400 font-normal">/ ${cs.details.maxScore}</span></div>
-                <div class="text-[10px] text-gray-400">ต่ำสุด ${s.min ?? '-'} · สูงสุด ${s.max ?? '-'}</div>
+              <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 text-xs">
+                <div class="font-bold text-gray-800 truncate">${escapeHtml(getProductShortName(p))}</div>
+                <div class="text-amber-600 font-bold text-sm mt-0.5">${s.avg.toFixed(2)} <span class="text-[11px] text-gray-400 font-normal">/ ${cs.details.maxScore}</span></div>
+                <div class="text-[11px] text-gray-400">ต่ำสุด ${s.min ?? '-'} · สูงสุด ${s.max ?? '-'}</div>
               </div>
             `;
           }).join('')}
@@ -494,125 +558,251 @@ function renderCriteriaBreakdown(session, analytics) {
     }
 
     return `
-      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5 print-break-inside">
-        <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5 print-break-inside">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
           <div>
             <h4 class="font-bold text-gray-800 text-base">${idx + 1}. ${escapeHtml(c.name)}</h4>
-            <p class="text-xs text-gray-400">รูปแบบ: ${typeLabelMap[c.type] || c.type} · ผู้ตอบ ${cs.responseCount} คน</p>
+            <p class="text-xs text-gray-400">${typeLabelMap[c.type] || c.type} · ผู้ตอบ ${cs.responseCount} คน</p>
           </div>
+          <select
+            onchange="changeCriteriaChartMode(${idx}, '${c.id}', this.value)"
+            class="no-print rounded-xl border border-cream-300 bg-cream-50 px-2.5 py-1.5 text-xs font-bold text-tea-800 focus:outline-none focus:border-tea-500"
+          >
+            ${modeOpts.map(o => `<option value="${o.value}" ${mode === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}
+          </select>
         </div>
-        <div class="h-56 relative">
-          <canvas id="criteria-chart-${idx}"></canvas>
-        </div>
+        <div id="criteria-viz-${idx}" class="min-h-[224px] relative"></div>
         ${extraDetailHtml}
       </div>
     `;
   }).join('');
 
-  // วาดกราฟของแต่ละหัวข้อ
   analytics.criteriaStats.forEach((cs, idx) => {
-    const c = cs.criteria;
-    const canvas = document.getElementById(`criteria-chart-${idx}`);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const labels = products.map(p => p.name);
+    renderSingleCriteriaViz(idx, cs, products);
+  });
+}
 
-    if (c.type === 'jar') {
-      const weakData = products.map(p => {
-        const s = cs.details[p.id];
-        return s.total > 0 ? Number(((s.too_weak / s.total) * 100).toFixed(1)) : 0;
-      });
-      const okData = products.map(p => {
-        const s = cs.details[p.id];
-        return s.total > 0 ? Number(((s.just_right / s.total) * 100).toFixed(1)) : 0;
-      });
-      const strongData = products.map(p => {
-        const s = cs.details[p.id];
-        return s.total > 0 ? Number(((s.too_strong / s.total) * 100).toFixed(1)) : 0;
-      });
+function changeCriteriaChartMode(idx, criteriaId, mode) {
+  criteriaViewModes[criteriaId] = mode;
+  const analytics = window._latestAnalytics;
+  const session = dashState.activeSession;
+  if (!analytics || !session) return;
+  const cs = analytics.criteriaStats[idx];
+  if (!cs) return;
+  renderSingleCriteriaViz(idx, cs, session.products || []);
+}
 
-      chartInstances.push(new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'อ่อนไป (%)', data: weakData, backgroundColor: '#38BDF8' },
-            { label: 'พอดี (%)', data: okData, backgroundColor: '#10B981' },
-            { label: 'เข้มไป (%)', data: strongData, backgroundColor: '#F97316' }
-          ]
+function renderSingleCriteriaViz(idx, cs, products) {
+  const container = document.getElementById(`criteria-viz-${idx}`);
+  if (!container) return;
+
+  if (criteriaChartMap[idx]) {
+    try { criteriaChartMap[idx].destroy(); } catch (e) {}
+    delete criteriaChartMap[idx];
+  }
+
+  const c = cs.criteria;
+  const mode = criteriaViewModes[c.id] || getDefaultChartMode(c.type);
+
+  // โหมดตารางเรียงลำดับ
+  if (mode === 'table') {
+    container.innerHTML = buildCriteriaRankedTableHtml(cs, products);
+    return;
+  }
+
+  // โหมดกราฟ Chart.js
+  container.innerHTML = `<div class="h-56 relative"><canvas id="criteria-chart-${idx}"></canvas></div>`;
+  const canvas = document.getElementById(`criteria-chart-${idx}`);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const labels = products.map(p => getProductShortName(p));
+
+  if (c.type === 'jar') {
+    const weakData = products.map(p => {
+      const s = cs.details[p.id];
+      return s.total > 0 ? Number(((s.too_weak / s.total) * 100).toFixed(1)) : 0;
+    });
+    const okData = products.map(p => {
+      const s = cs.details[p.id];
+      return s.total > 0 ? Number(((s.just_right / s.total) * 100).toFixed(1)) : 0;
+    });
+    const strongData = products.map(p => {
+      const s = cs.details[p.id];
+      return s.total > 0 ? Number(((s.too_strong / s.total) * 100).toFixed(1)) : 0;
+    });
+
+    const isStacked = mode === 'stacked';
+    criteriaChartMap[idx] = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'อ่อนไป (%)', data: weakData, backgroundColor: '#38BDF8', borderRadius: isStacked ? 0 : 4 },
+          { label: 'พอดี (%)', data: okData, backgroundColor: '#10B981', borderRadius: isStacked ? 0 : 4 },
+          { label: 'เข้มไป (%)', data: strongData, backgroundColor: '#F97316', borderRadius: isStacked ? 0 : 4 }
+        ]
+      },
+      options: {
+        indexAxis: isStacked ? 'y' : 'x',
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { stacked: isStacked, max: isStacked ? 100 : undefined, grid: { color: '#F0EDE5' } },
+          y: { stacked: isStacked, beginAtZero: true, max: isStacked ? undefined : 100, grid: { color: '#F0EDE5' } }
         },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: { stacked: true, max: 100, grid: { color: '#F0EDE5' } },
-            y: { stacked: true, grid: { display: false } }
-          },
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
-        }
-      }));
-    } else if (c.type === 'choice') {
-      const votes = products.map(p => cs.details.byProduct[p.id].votes);
-      chartInstances.push(new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels,
-          datasets: [{
-            data: votes,
-            backgroundColor: products.map((_, i) => PALETTE[i % PALETTE.length]),
-            borderWidth: 2,
-            borderColor: '#FFFFFF'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 12 } } } }
-        }
-      }));
-    } else {
-      let dataValues = [];
-      let yMax = undefined;
-      let datasetLabel = '';
-
-      if (c.type === 'ranking') {
-        datasetLabel = 'คะแนนอันดับ (Borda)';
-        dataValues = products.map(p => cs.details[p.id].totalPoints);
-      } else if (c.type === 'compare') {
-        datasetLabel = 'อัตราการชนะ (%)';
-        dataValues = products.map(p => Number(cs.details.byProduct[p.id].winRate.toFixed(1)));
-        yMax = 100;
-      } else if (c.type === 'rating') {
-        datasetLabel = `คะแนนเฉลี่ย (เต็ม ${cs.details.maxScore})`;
-        dataValues = products.map(p => Number(cs.details.byProduct[p.id].avg.toFixed(2)));
-        yMax = cs.details.maxScore;
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
       }
+    });
+    return;
+  }
 
-      chartInstances.push(new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: datasetLabel,
-            data: dataValues,
-            backgroundColor: products.map((_, i) => PALETTE[i % PALETTE.length]),
-            borderRadius: 6,
-            maxBarThickness: 40
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { beginAtZero: true, max: yMax, grid: { color: '#F0EDE5' } },
-            x: { grid: { display: false } }
-          }
-        }
-      }));
+  // Ranking / Compare / Rating / Choice
+  let items = products.map((p, i) => {
+    let val = 0;
+    if (c.type === 'ranking') val = cs.details[p.id].totalPoints;
+    else if (c.type === 'compare') val = Number(cs.details.byProduct[p.id].winRate.toFixed(1));
+    else if (c.type === 'rating') val = Number(cs.details.byProduct[p.id].avg.toFixed(2));
+    else if (c.type === 'choice') val = cs.details.byProduct[p.id].votes;
+    return {
+      label: getProductShortName(p),
+      value: val,
+      color: PALETTE[i % PALETTE.length]
+    };
+  });
+
+  // เรียงจากมากไปน้อยให้ดูง่าย
+  items.sort((a, b) => b.value - a.value);
+
+  let yMax = undefined;
+  let datasetLabel = '';
+  if (c.type === 'ranking') datasetLabel = 'คะแนนอันดับ';
+  else if (c.type === 'compare') { datasetLabel = 'อัตราชนะ (%)'; yMax = 100; }
+  else if (c.type === 'rating') { datasetLabel = `คะแนนเฉลี่ย (เต็ม ${cs.details.maxScore})`; yMax = cs.details.maxScore; }
+  else if (c.type === 'choice') datasetLabel = 'จำนวนโหวต';
+
+  const isHorizontal = mode === 'hbar';
+  const chartType = mode === 'line' ? 'line' : 'bar';
+
+  criteriaChartMap[idx] = new Chart(ctx, {
+    type: chartType,
+    data: {
+      labels: items.map(i => i.label),
+      datasets: [{
+        label: datasetLabel,
+        data: items.map(i => i.value),
+        backgroundColor: chartType === 'line' ? 'rgba(45,90,61,0.15)' : items.map(i => i.color),
+        borderColor: chartType === 'line' ? '#2D5A3D' : undefined,
+        borderWidth: chartType === 'line' ? 3 : 0,
+        fill: chartType === 'line',
+        tension: 0.3,
+        borderRadius: chartType === 'bar' ? 6 : 0,
+        maxBarThickness: 38
+      }]
+    },
+    options: {
+      indexAxis: isHorizontal ? 'y' : 'x',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: isHorizontal, max: isHorizontal ? yMax : undefined, grid: { display: isHorizontal, color: '#F0EDE5' } },
+        y: { beginAtZero: !isHorizontal, max: !isHorizontal ? yMax : undefined, grid: { display: !isHorizontal, color: '#F0EDE5' } }
+      }
     }
   });
+}
+
+function buildCriteriaRankedTableHtml(cs, products) {
+  const c = cs.criteria;
+  const medals = ['🥇', '🥈', '🥉'];
+
+  if (c.type === 'jar') {
+    const sorted = [...products].sort((a, b) => cs.details[b.id].jarPct - cs.details[a.id].jarPct);
+    return `
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs text-gray-500 border-b border-cream-200">
+            <tr>
+              <th class="py-2 w-10 text-center">#</th>
+              <th class="py-2">สินค้า</th>
+              <th class="py-2 text-center text-sky-600">อ่อนไป</th>
+              <th class="py-2 text-center text-emerald-600">พอดี</th>
+              <th class="py-2 text-center text-orange-600">เข้มไป</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-cream-100">
+            ${sorted.map((p, i) => {
+              const s = cs.details[p.id];
+              const pct = (n) => s.total > 0 ? Math.round((n / s.total) * 100) : 0;
+              return `
+                <tr>
+                  <td class="py-2 text-center font-bold">${medals[i] || (i + 1)}</td>
+                  <td class="py-2 font-bold text-gray-800">${escapeHtml(getProductShortName(p))}</td>
+                  <td class="py-2 text-center">${pct(s.too_weak)}%</td>
+                  <td class="py-2 text-center font-bold text-emerald-700">${pct(s.just_right)}%</td>
+                  <td class="py-2 text-center">${pct(s.too_strong)}%</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  let rows = products.map(p => {
+    let score = 0;
+    let display = '';
+    let maxVal = 100;
+    if (c.type === 'ranking') {
+      score = cs.details[p.id].totalPoints;
+      display = `${score} คะแนน`;
+      maxVal = Math.max(...products.map(x => cs.details[x.id].totalPoints), 1);
+    } else if (c.type === 'compare') {
+      score = cs.details.byProduct[p.id].winRate;
+      display = `${score.toFixed(1)}% (${cs.details.byProduct[p.id].wins} ชนะ)`;
+      maxVal = 100;
+    } else if (c.type === 'rating') {
+      score = cs.details.byProduct[p.id].avg;
+      display = `${score.toFixed(2)} / ${cs.details.maxScore}`;
+      maxVal = cs.details.maxScore;
+    } else if (c.type === 'choice') {
+      const s = cs.details.byProduct[p.id];
+      score = s.votes;
+      display = `${s.votes} โหวต (${s.pct.toFixed(0)}%)`;
+      maxVal = Math.max(...products.map(x => cs.details.byProduct[x.id].votes), 1);
+    }
+    return { product: p, score, display, pct: Math.min((score / maxVal) * 100, 100) };
+  }).sort((a, b) => b.score - a.score);
+
+  return `
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs text-gray-500 border-b border-cream-200">
+          <tr>
+            <th class="py-2 w-10 text-center">#</th>
+            <th class="py-2">สินค้า</th>
+            <th class="py-2">สัดส่วน</th>
+            <th class="py-2 text-right">ผลลัพธ์</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-cream-100">
+          ${rows.map((r, i) => `
+            <tr>
+              <td class="py-2.5 text-center font-bold">${medals[i] || (i + 1)}</td>
+              <td class="py-2.5 font-bold text-gray-800">${escapeHtml(getProductShortName(r.product))}</td>
+              <td class="py-2.5 w-32">
+                <div class="h-2.5 rounded-full bg-cream-200 overflow-hidden">
+                  <div class="h-full rounded-full ${i === 0 ? 'bg-amber-500' : 'bg-tea-600'}" style="width:${r.pct.toFixed(1)}%"></div>
+                </div>
+              </td>
+              <td class="py-2.5 text-right font-bold text-tea-800 whitespace-nowrap">${escapeHtml(r.display)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
 }
 
 function renderVoterTable() {
