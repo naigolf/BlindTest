@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>ระบบเก็บผลเทสชา — Tea Sensory Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบเก็บผลเทสชา</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -41,189 +41,178 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Navigation Header -->
+  <!-- Header -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-cream-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-tea-600 text-white flex items-center justify-center shadow-sm">
-          <i data-lucide="leaf" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold text-tea-800 leading-tight">ระบบเก็บผลเทสชา</h1>
-          <div class="flex items-center gap-2 text-xs text-gray-500">
-            <span id="connection-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">
+    <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-tea-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="leaf" class="w-5 h-5"></i>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-bold text-tea-800">เทสชา</h1>
+            <span id="connection-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-              กำลังเชื่อมต่อ...
+              กำลังโหลด...
             </span>
           </div>
         </div>
-      </div>
-
-      <!-- 2 Main Menus + Dashboard Link -->
-      <div class="flex items-center gap-2 w-full sm:w-auto">
-        <nav class="flex bg-cream-100 p-1 rounded-xl border border-cream-200 flex-1 sm:flex-none">
-          <button
-            id="tab-tasting"
-            onclick="switchTab('tasting')"
-            class="tap-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 bg-tea-600 text-white shadow-sm"
-          >
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-            <span>หน้าผลเทส</span>
-          </button>
-          <button
-            id="tab-settings"
-            onclick="switchTab('settings')"
-            class="tap-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 text-gray-600 hover:text-tea-700"
-          >
-            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-            <span>หน้าตั้งค่า</span>
-          </button>
-        </nav>
 
         <a
           id="dashboard-link"
           href="dashboard.html"
           target="_blank"
-          title="เปิดหน้า Dashboard สำหรับผู้บริหาร"
-          class="tap-btn px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-semibold flex items-center gap-1.5 shrink-0"
+          class="tap-btn px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-bold flex items-center gap-1.5 shrink-0"
         >
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-          <span class="hidden md:inline">Dashboard ผู้บริหาร</span>
+          <span>สรุปผล</span>
         </a>
       </div>
+
+      <!-- 2 Main Menus -->
+      <nav class="grid grid-cols-2 bg-cream-100 p-1 rounded-xl border border-cream-200 sm:w-72">
+        <button
+          id="tab-tasting"
+          onclick="switchTab('tasting')"
+          class="tap-btn py-2.5 px-3 rounded-lg text-base font-bold flex items-center justify-center gap-1.5 bg-tea-600 text-white shadow-sm"
+        >
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>ผลเทส</span>
+        </button>
+        <button
+          id="tab-settings"
+          onclick="switchTab('settings')"
+          class="tap-btn py-2.5 px-3 rounded-lg text-base font-bold flex items-center justify-center gap-1.5 text-gray-600 hover:text-tea-700"
+        >
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>ตั้งค่า</span>
+        </button>
+      </nav>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-24">
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-4 pb-28">
 
-    <!-- Loading Overlay -->
+    <!-- Loading -->
     <div id="loading-state" class="py-16 text-center">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-tea-100 text-tea-600 mb-3 animate-pulse">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-tea-100 text-tea-600 mb-3">
         <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
       </div>
-      <p class="text-gray-600 font-medium">กำลังโหลดข้อมูลการเทสชา...</p>
+      <p class="text-base text-gray-600 font-medium">กำลังโหลดข้อมูล...</p>
     </div>
 
     <!-- ==================== TAB 1: หน้าผลเทส ==================== -->
-    <section id="view-tasting" class="hidden space-y-5 animate-fade-up">
+    <section id="view-tasting" class="hidden space-y-4 animate-fade-up">
 
       <!-- Active Session Banner -->
-      <div id="active-session-card" class="bg-gradient-to-br from-tea-700 to-tea-600 text-white rounded-2xl p-5 shadow-md">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+      <div id="active-session-card" class="bg-gradient-to-br from-tea-700 to-tea-600 text-white rounded-2xl p-4 sm:p-5 shadow-md">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 px-2.5 py-1 rounded-full mb-2">
+            <div class="inline-flex items-center gap-1.5 text-sm font-medium bg-white/15 px-2.5 py-0.5 rounded-full mb-1.5">
               <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
               <span id="tasting-date-display">-</span>
             </div>
             <h2 id="tasting-title-display" class="text-xl sm:text-2xl font-bold leading-snug">-</h2>
             <p class="text-tea-100 text-sm mt-1">
-              สินค้าทดสอบ <span id="tasting-product-count" class="font-bold text-white">0</span> รายการ ·
-              หัวข้อเทส <span id="tasting-criteria-count" class="font-bold text-white">0</span> ด้าน ·
-              ส่งผลแล้ว <span id="tasting-submitted-count" class="font-bold text-white">0</span> คน
+              <span id="tasting-product-count" class="font-bold text-white">0</span> สินค้า ·
+              <span id="tasting-criteria-count" class="font-bold text-white">0</span> ด้าน ·
+              ส่งแล้ว <span id="tasting-submitted-count" class="font-bold text-white">0</span> คน
             </p>
           </div>
           <button
             onclick="refreshData()"
-            class="tap-btn px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium flex items-center gap-1.5"
+            aria-label="รีเฟรช"
+            class="tap-btn p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white shrink-0"
           >
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            รีเฟรช
+            <i data-lucide="refresh-cw" class="w-5 h-5"></i>
           </button>
         </div>
-        <!-- Product Pills -->
         <div id="tasting-product-pills" class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-white/15"></div>
       </div>
 
-      <!-- No Active Session Warning -->
+      <!-- No Active Session -->
       <div id="no-session-alert" class="hidden bg-white rounded-2xl border border-cream-200 p-8 text-center">
         <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
-          <i data-lucide="alert-circle" class="w-7 h-7"></i>
+          <i data-lucide="sliders-horizontal" class="w-7 h-7"></i>
         </div>
-        <h3 class="text-lg font-bold text-gray-800">ยังไม่มีรอบการเทสที่เปิดใช้งาน</h3>
-        <p class="text-sm text-gray-500 mt-1 mb-4">กรุณาไปที่หน้าตั้งค่าเพื่อสร้างรอบการเทสและรายการสินค้าก่อนเริ่มเก็บผล</p>
-        <button onclick="switchTab('settings')" class="tap-btn px-5 py-2.5 rounded-xl bg-tea-600 text-white font-semibold text-sm">
-          ไปที่หน้าตั้งค่า
+        <h3 class="text-lg font-bold text-gray-800">ยังไม่ได้ตั้งค่ารอบเทส</h3>
+        <p class="text-sm text-gray-500 mt-1 mb-5">ไปที่หน้าตั้งค่าเพื่อเพิ่มสินค้าและประเภทการเทส</p>
+        <button onclick="switchTab('settings')" class="tap-btn px-6 py-3 rounded-xl bg-tea-600 text-white font-bold text-base">
+          ไปหน้าตั้งค่า
         </button>
       </div>
 
-      <!-- Tasting Form Container -->
-      <div id="tasting-form-wrapper" class="space-y-5">
+      <!-- Tasting Form -->
+      <div id="tasting-form-wrapper" class="space-y-4">
 
-        <!-- Step 1: เลือกชื่อผู้เทส -->
-        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <!-- Step 1: ชื่อผู้เทส -->
+        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
             <div class="flex items-center gap-2">
               <span class="w-7 h-7 rounded-full bg-tea-600 text-white text-sm font-bold flex items-center justify-center">1</span>
-              <h3 class="text-base font-bold text-gray-800">เลือกชื่อผู้เทส <span class="text-red-500">*</span></h3>
+              <h3 class="text-base sm:text-lg font-bold text-gray-800">ผู้เทส <span class="text-red-500">*</span></h3>
             </div>
             <div class="relative w-full sm:w-56">
               <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input
                 id="tester-search"
                 type="text"
-                placeholder="ค้นหาชื่อผู้เทส..."
+                placeholder="ค้นหาชื่อ..."
                 oninput="renderTesterList()"
-                class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl border border-cream-300 bg-cream-50 focus:outline-none focus:border-tea-500"
+                class="w-full pl-9 pr-3 py-2 text-base rounded-xl border border-cream-300 bg-cream-50 focus:outline-none focus:border-tea-500"
               />
             </div>
           </div>
 
           <div id="tester-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
-          <p class="text-xs text-gray-400 mt-3 flex items-center gap-1">
-            <i data-lucide="info" class="w-3.5 h-3.5"></i>
-            รายชื่อผู้เทสดึงมาจากชีต <code class="bg-cream-100 px-1 rounded">Testers</code> ใน Google Sheet
-          </p>
         </div>
 
-        <!-- Step 2: หัวข้อการเทสทั้งหมด (Dynamic) -->
+        <!-- Step 2+: ประเภทการเทส -->
         <div id="tasting-criteria-container" class="space-y-4"></div>
 
-        <!-- Step 3: ความเห็นเพิ่มเติม -->
-        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
-          <h3 class="text-base font-bold text-gray-800 mb-2 flex items-center gap-2">
-            <i data-lucide="message-square-text" class="w-4 h-4 text-tea-600"></i>
-            บันทึกเพิ่มเติม / กลิ่นรสที่พบ (ไม่บังคับ)
-          </h3>
-          <div class="flex flex-wrap gap-1.5 mb-3">
-            <button type="button" onclick="appendQuickNote('หอมดอกไม้')" class="tap-btn text-xs px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ หอมดอกไม้</button>
-            <button type="button" onclick="appendQuickNote('นุ่มละมุน')" class="tap-btn text-xs px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ นุ่มละมุน</button>
-            <button type="button" onclick="appendQuickNote('หวานปลายลิ้น')" class="tap-btn text-xs px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ หวานปลายลิ้น</button>
-            <button type="button" onclick="appendQuickNote('ฝาดเล็กน้อย')" class="tap-btn text-xs px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ ฝาดเล็กน้อย</button>
-            <button type="button" onclick="appendQuickNote('เข้มข้นดี')" class="tap-btn text-xs px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ เข้มข้นดี</button>
-            <button type="button" onclick="appendQuickNote('สีน้ำชาสวย')" class="tap-btn text-xs px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ สีน้ำชาสวย</button>
+        <!-- โน้ตเพิ่มเติม -->
+        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5">
+          <h3 class="text-base font-bold text-gray-800 mb-2.5">ความเห็นเพิ่มเติม (ไม่บังคับ)</h3>
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button type="button" onclick="appendQuickNote('หอม')" class="tap-btn text-sm px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ หอม</button>
+            <button type="button" onclick="appendQuickNote('นุ่ม')" class="tap-btn text-sm px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ นุ่ม</button>
+            <button type="button" onclick="appendQuickNote('หวานปลาย')" class="tap-btn text-sm px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ หวานปลาย</button>
+            <button type="button" onclick="appendQuickNote('ฝาด')" class="tap-btn text-sm px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ ฝาด</button>
+            <button type="button" onclick="appendQuickNote('เข้มข้น')" class="tap-btn text-sm px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ เข้มข้น</button>
+            <button type="button" onclick="appendQuickNote('สีสวย')" class="tap-btn text-sm px-3 py-1.5 rounded-full bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200">+ สีสวย</button>
           </div>
           <textarea
             id="overall-note"
             rows="2"
-            placeholder="พิมพ์ความเห็นเพิ่มเติมเกี่ยวกับตัวอย่างชา..."
-            class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-tea-500 focus:bg-white"
+            placeholder="พิมพ์โน้ตสั้นๆ..."
+            class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2.5 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
           ></textarea>
         </div>
 
-        <!-- Submit Bar -->
+        <!-- Sticky Submit Bar -->
         <div class="sticky bottom-3 z-30">
-          <div class="bg-white/95 backdrop-blur border border-cream-200 shadow-lg rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-sm text-gray-600 pl-2">
-              ผู้เทส: <strong id="selected-tester-summary" class="text-tea-700">ยังไม่ได้เลือก</strong>
-              <span class="mx-1.5 text-gray-300">|</span>
-              ทำแล้ว <strong id="progress-summary" class="text-tea-700">0/0</strong> ด้าน
+          <div class="bg-white/95 backdrop-blur border border-cream-200 shadow-lg rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="text-sm text-gray-600 px-1 flex items-center justify-between sm:justify-start gap-2">
+              <span>ผู้เทส: <strong id="selected-tester-summary" class="text-tea-700">ยังไม่เลือก</strong></span>
+              <span class="text-gray-300">|</span>
+              <span>ครบ <strong id="progress-summary" class="text-tea-700">0/0</strong> ด้าน</span>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onclick="resetTastingForm()"
-                class="tap-btn px-4 py-3 rounded-xl border border-cream-300 text-gray-600 hover:bg-cream-100 text-sm font-semibold"
+                class="tap-btn px-4 py-3 rounded-xl border border-cream-300 text-gray-600 hover:bg-cream-100 text-base font-semibold"
               >
-                ล้างฟอร์ม
+                ล้าง
               </button>
               <button
                 id="btn-submit-tasting"
                 type="button"
                 onclick="submitTastingForm()"
-                class="tap-btn flex-1 sm:flex-none px-6 py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2"
+                class="tap-btn flex-1 sm:flex-none px-6 py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white font-bold text-base shadow-md flex items-center justify-center gap-2"
               >
-                <i data-lucide="send" class="w-4 h-4"></i>
+                <i data-lucide="send" class="w-5 h-5"></i>
                 <span>บันทึกผลเทส</span>
               </button>
             </div>
@@ -234,170 +223,140 @@
     </section>
 
     <!-- ==================== TAB 2: หน้าตั้งค่า ==================== -->
-    <section id="view-settings" class="hidden space-y-5 animate-fade-up">
+    <section id="view-settings" class="hidden space-y-4 animate-fade-up">
 
-      <!-- Session Editor Card -->
-      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5 sm:p-6 space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cream-200 pb-4">
-          <div>
-            <h2 class="text-lg font-bold text-tea-800 flex items-center gap-2">
-              <i data-lucide="settings-2" class="w-5 h-5 text-tea-600"></i>
-              <span id="editor-mode-title">ตั้งค่ารอบการเทสชา</span>
-            </h2>
-            <p class="text-xs text-gray-500 mt-0.5">กำหนดชื่อการเทส วันที่ รายการสินค้า และประเภทการประเมิน</p>
-          </div>
+      <!-- Session Editor -->
+      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2 border-b border-cream-200 pb-3">
+          <h2 id="editor-mode-title" class="text-lg font-bold text-tea-800">ตั้งค่ารอบเทส</h2>
           <button
             type="button"
             onclick="startNewSessionEditor()"
-            class="tap-btn px-3.5 py-2 rounded-xl bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200 text-xs font-semibold flex items-center gap-1.5"
+            class="tap-btn px-3.5 py-2 rounded-xl bg-tea-50 hover:bg-tea-100 text-tea-700 border border-tea-200 text-sm font-bold flex items-center gap-1.5"
           >
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            สร้างรอบเทสใหม่
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            รอบใหม่
           </button>
         </div>
 
-        <!-- 1 & 2: Test Name & Date -->
+        <!-- 1 & 2: ชื่อการเทส + วันที่ -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="md:col-span-2">
-            <label class="block text-sm font-bold text-gray-700 mb-1.5">
+            <label class="block text-base font-bold text-gray-800 mb-1.5">
               1. ชื่อการเทส <span class="text-red-500">*</span>
             </label>
             <input
               id="set-test-name"
               type="text"
-              placeholder="เช่น เทสชาเขียวมัทฉะ สูตรใหม่ รอบที่ 1"
-              class="w-full rounded-xl border border-cream-300 bg-cream-50 px-4 py-2.5 text-sm focus:outline-none focus:border-tea-500 focus:bg-white"
+              placeholder="เช่น เทสชาเขียว สูตรใหม่"
+              class="w-full rounded-xl border border-cream-300 bg-cream-50 px-4 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
             />
           </div>
           <div>
-            <label class="block text-sm font-bold text-gray-700 mb-1.5">
-              2. วันที่เทส <span class="text-red-500">*</span>
+            <label class="block text-base font-bold text-gray-800 mb-1.5">
+              2. วันที่ <span class="text-red-500">*</span>
             </label>
             <input
               id="set-test-date"
               type="date"
-              class="w-full rounded-xl border border-cream-300 bg-cream-50 px-4 py-2.5 text-sm focus:outline-none focus:border-tea-500 focus:bg-white"
+              class="w-full rounded-xl border border-cream-300 bg-cream-50 px-4 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
             />
           </div>
         </div>
 
-        <!-- 4: รายการสินค้า (Products) — วางก่อนประเภทการเทสเพื่อให้เลือกคู่เปรียบเทียบได้ทันที -->
-        <div class="pt-2 border-t border-cream-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div>
-              <label class="block text-sm font-bold text-gray-700">
-                3. รายการสินค้า (ชื่อสั้นๆ เพิ่มได้หลายตัว) <span class="text-red-500">*</span>
-              </label>
-              <p class="text-xs text-gray-500">พิมพ์ชื่อแล้วกด Enter หรือคั่นด้วยเครื่องหมายจุลภาค (,) เพื่อเพิ่มทีละหลายตัว เช่น <code class="bg-cream-100 px-1 rounded">3, 5, 9, 4, 7</code></p>
-            </div>
-          </div>
-
+        <!-- 3: รายการสินค้า -->
+        <div class="pt-3 border-t border-cream-200">
+          <label class="block text-base font-bold text-gray-800 mb-2">
+            3. รายการสินค้า <span class="text-red-500">*</span>
+          </label>
           <div class="flex gap-2 mb-3">
             <input
               id="new-product-input"
               type="text"
-              placeholder="พิมพ์ชื่อสินค้าสั้นๆ เช่น ชา 3, ชา 5, ชา 9..."
+              placeholder="เช่น 3, 5, 9, 4, 7"
               onkeydown="if(event.key==='Enter'){event.preventDefault();addProductsFromInput();}"
-              class="flex-1 rounded-xl border border-cream-300 bg-cream-50 px-4 py-2.5 text-sm focus:outline-none focus:border-tea-500 focus:bg-white"
+              class="flex-1 rounded-xl border border-cream-300 bg-cream-50 px-4 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
             />
             <button
               type="button"
               onclick="addProductsFromInput()"
-              class="tap-btn px-4 py-2.5 rounded-xl bg-tea-600 hover:bg-tea-700 text-white text-sm font-semibold flex items-center gap-1.5 shrink-0"
+              class="tap-btn px-4 py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white text-base font-bold shrink-0"
             >
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              เพิ่มสินค้า
+              + เพิ่ม
             </button>
           </div>
-
-          <div id="settings-products-list" class="flex flex-wrap gap-2 min-h-[44px] p-3 rounded-xl bg-cream-50 border border-dashed border-cream-300"></div>
+          <div id="settings-products-list" class="flex flex-wrap gap-2 min-h-[48px] p-3 rounded-xl bg-cream-50 border border-dashed border-cream-300"></div>
         </div>
 
-        <!-- 3: ประเภทการเทส (Criteria) -->
-        <div class="pt-2 border-t border-cream-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <label class="block text-sm font-bold text-gray-700">
-                4. ประเภทการเทส (เพิ่มได้เรื่อยๆ) <span class="text-red-500">*</span>
-              </label>
-              <p class="text-xs text-gray-500">รองรับ 5 รูปแบบ: เรียงลำดับ, เปรียบเทียบคู่, ให้คะแนน 1-10, ระดับความพอดี (JAR) และเลือกตัวที่ชอบ</p>
-            </div>
+        <!-- 4: ประเภทการเทส -->
+        <div class="pt-3 border-t border-cream-200">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <label class="text-base font-bold text-gray-800">
+              4. ประเภทการเทส <span class="text-red-500">*</span>
+            </label>
             <button
               type="button"
               onclick="addCriteriaItem()"
-              class="tap-btn px-4 py-2 rounded-xl bg-tea-600 hover:bg-tea-700 text-white text-sm font-semibold flex items-center gap-1.5"
+              class="tap-btn px-4 py-2.5 rounded-xl bg-tea-600 hover:bg-tea-700 text-white text-sm sm:text-base font-bold flex items-center gap-1.5"
             >
               <i data-lucide="plus" class="w-4 h-4"></i>
-              เพิ่มประเภทการเทส
+              เพิ่มประเภท
             </button>
           </div>
 
           <div id="settings-criteria-list" class="space-y-3"></div>
         </div>
 
-        <!-- Save Session Actions -->
-        <div class="pt-4 border-t border-cream-200 flex flex-wrap items-center justify-between gap-3">
-          <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <input id="set-make-active" type="checkbox" checked class="w-4 h-4 accent-tea-600 rounded" />
-            <span>เปิดใช้งานรอบนี้ในหน้าผลเทสทันที</span>
+        <!-- Save -->
+        <div class="pt-4 border-t border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2.5 text-base text-gray-700 cursor-pointer">
+            <input id="set-make-active" type="checkbox" checked class="w-5 h-5 accent-tea-600 rounded" />
+            <span>เปิดใช้งานรอบนี้ทันที</span>
           </label>
           <button
             id="btn-save-session"
             type="button"
             onclick="saveCurrentSession()"
-            class="tap-btn w-full sm:w-auto px-6 py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2"
+            class="tap-btn w-full sm:w-auto px-6 py-3.5 rounded-xl bg-tea-600 hover:bg-tea-700 text-white font-bold text-base shadow-md flex items-center justify-center gap-2"
           >
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>บันทึกการตั้งค่ารอบเทส</span>
+            <i data-lucide="save" class="w-5 h-5"></i>
+            <span>บันทึกการตั้งค่า</span>
           </button>
         </div>
       </div>
 
-      <!-- Saved Sessions List -->
-      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
-        <h3 class="text-base font-bold text-gray-800 mb-3 flex items-center gap-2">
-          <i data-lucide="history" class="w-4 h-4 text-tea-600"></i>
-          รอบการเทสทั้งหมดที่บันทึกไว้
-        </h3>
+      <!-- รอบเทสที่บันทึกไว้ -->
+      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5">
+        <h3 class="text-base font-bold text-gray-800 mb-3">รอบการเทสทั้งหมด</h3>
         <div id="sessions-history-list" class="space-y-2.5"></div>
       </div>
 
-      <!-- Manage Testers & Google Sheet Connection -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- Quick Add Tester -->
-        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
-          <h3 class="text-base font-bold text-gray-800 mb-1 flex items-center gap-2">
-            <i data-lucide="users" class="w-4 h-4 text-tea-600"></i>
-            รายชื่อผู้เทส (ดึงจากชีต Testers)
-          </h3>
-          <p class="text-xs text-gray-500 mb-3">สามารถแก้ไขใน Google Sheet ชีต <code class="bg-cream-100 px-1 rounded">Testers</code> หรือเพิ่มด่วนที่นี่</p>
+      <!-- รายชื่อผู้เทส + เชื่อมต่อ Sheet -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5">
+          <h3 class="text-base font-bold text-gray-800 mb-3">รายชื่อผู้เทส (ชีต Testers)</h3>
           <div class="flex gap-2 mb-3">
-            <input id="quick-tester-name" type="text" placeholder="ชื่อผู้เทส" class="flex-1 rounded-xl border border-cream-300 bg-cream-50 px-3 py-2 text-sm focus:outline-none focus:border-tea-500" />
-            <input id="quick-tester-dept" type="text" placeholder="แผนก" class="w-24 rounded-xl border border-cream-300 bg-cream-50 px-3 py-2 text-sm focus:outline-none focus:border-tea-500" />
-            <button type="button" onclick="quickAddTester()" class="tap-btn px-3.5 py-2 rounded-xl bg-tea-600 text-white text-sm font-semibold">เพิ่ม</button>
+            <input id="quick-tester-name" type="text" placeholder="ชื่อผู้เทส" class="flex-1 min-w-0 rounded-xl border border-cream-300 bg-cream-50 px-3 py-2.5 text-base focus:outline-none focus:border-tea-500" />
+            <input id="quick-tester-dept" type="text" placeholder="แผนก" class="w-24 rounded-xl border border-cream-300 bg-cream-50 px-3 py-2.5 text-base focus:outline-none focus:border-tea-500" />
+            <button type="button" onclick="quickAddTester()" class="tap-btn px-4 py-2.5 rounded-xl bg-tea-600 text-white text-base font-bold shrink-0">เพิ่ม</button>
           </div>
           <div id="settings-testers-pills" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto"></div>
         </div>
 
-        <!-- GAS Connection Config -->
-        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
-          <h3 class="text-base font-bold text-gray-800 mb-1 flex items-center gap-2">
-            <i data-lucide="link" class="w-4 h-4 text-tea-600"></i>
-            การเชื่อมต่อ Google Apps Script
-          </h3>
-          <p class="text-xs text-gray-500 mb-3">วาง Web App URL (ลงท้ายด้วย <code class="bg-cream-100 px-1 rounded">/exec</code>) หรือปล่อยว่างเพื่อใช้โหมดทดลอง</p>
-          <div class="flex gap-2 mb-2">
+        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5">
+          <h3 class="text-base font-bold text-gray-800 mb-3">เชื่อมต่อ Google Sheet</h3>
+          <div class="flex gap-2 mb-2.5">
             <input
               id="gas-url-input"
               type="url"
-              placeholder="https://script.google.com/macros/s/.../exec"
-              class="flex-1 rounded-xl border border-cream-300 bg-cream-50 px-3 py-2 text-xs focus:outline-none focus:border-tea-500"
+              placeholder="วาง Apps Script URL (/exec)"
+              class="flex-1 min-w-0 rounded-xl border border-cream-300 bg-cream-50 px-3 py-2.5 text-sm focus:outline-none focus:border-tea-500"
             />
-            <button type="button" onclick="saveGasUrlSetting()" class="tap-btn px-3.5 py-2 rounded-xl bg-tea-600 text-white text-xs font-semibold shrink-0">เชื่อมต่อ</button>
+            <button type="button" onclick="saveGasUrlSetting()" class="tap-btn px-4 py-2.5 rounded-xl bg-tea-600 text-white text-sm font-bold shrink-0">เชื่อม</button>
           </div>
-          <div class="flex items-center justify-between text-xs text-gray-500 mt-2">
+          <div class="flex items-center justify-between text-xs text-gray-500">
             <span id="gas-status-text">-</span>
-            <button type="button" onclick="resetDemoData()" class="text-amber-700 hover:underline font-medium">รีเซ็ตข้อมูลทดลอง</button>
+            <button type="button" onclick="resetDemoData()" class="text-amber-700 hover:underline font-semibold">ล้างข้อมูลทดลอง</button>
           </div>
         </div>
       </div>
@@ -412,29 +371,29 @@
       <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
         <i data-lucide="check-circle-2" class="w-9 h-9"></i>
       </div>
-      <h3 class="text-xl font-bold text-gray-800">บันทึกผลเทสเรียบร้อย!</h3>
-      <p id="success-modal-detail" class="text-sm text-gray-500 mt-1.5 mb-5">ข้อมูลถูกบันทึกลง Google Sheet แล้ว</p>
-      <div class="flex flex-col gap-2">
+      <h3 class="text-xl font-bold text-gray-800">บันทึกเรียบร้อย!</h3>
+      <p id="success-modal-detail" class="text-base text-gray-600 mt-1.5 mb-5"></p>
+      <div class="flex flex-col gap-2.5">
         <button
           type="button"
           onclick="closeSuccessModalAndNext()"
-          class="tap-btn w-full py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white font-bold text-sm"
+          class="tap-btn w-full py-3.5 rounded-xl bg-tea-600 hover:bg-tea-700 text-white font-bold text-base"
         >
-          เก็บผลผู้เทสคนถัดไป
+          บันทึกคนถัดไป
         </button>
         <a
           id="modal-dashboard-link"
           href="dashboard.html"
           target="_blank"
-          class="tap-btn w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-sm"
+          class="tap-btn w-full py-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-base"
         >
-          เปิดดู Dashboard สรุปผล
+          ดูหน้าสรุปผล
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Toast Container -->
+  <!-- Toast -->
   <div id="toast-container"></div>
 
   <script src="config.js"></script>
