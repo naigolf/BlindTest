@@ -44,57 +44,64 @@
 
   <!-- Top Header -->
   <header class="sticky top-0 z-40 bg-tea-800 text-white shadow-md no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-          <i data-lucide="bar-chart-3" class="w-5 h-5 text-amber-300"></i>
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <h1 class="text-lg font-bold leading-tight">สรุปผลเทสชา</h1>
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight">Executive Tea Tasting Dashboard</h1>
-          <p class="text-xs text-tea-200">สรุปผลการทดสอบชาสำหรับผู้บริหาร · แยกตามสินค้า ด้านการประเมิน และผู้โหวต</p>
-        </div>
+        <a
+          id="back-to-form-link"
+          href="index.html"
+          class="tap-btn px-3.5 py-2 rounded-xl bg-white text-tea-800 hover:bg-cream-100 text-sm font-bold flex items-center gap-1.5 sm:hidden"
+        >
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>หน้าเก็บผล</span>
+        </a>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
         <select
           id="session-selector"
           onchange="onSessionChange(this.value)"
-          class="flex-1 sm:flex-none sm:max-w-xs rounded-xl bg-white/10 border border-white/20 text-white text-sm px-3 py-2 focus:outline-none"
+          class="flex-1 sm:flex-none sm:max-w-xs rounded-xl bg-white/15 border border-white/25 text-white text-sm sm:text-base px-3 py-2 focus:outline-none"
         >
-          <option value="" class="text-gray-800">กำลังโหลดรอบการเทส...</option>
+          <option value="" class="text-gray-800">กำลังโหลด...</option>
         </select>
 
         <button
           onclick="loadDashboardData(currentSessionId)"
-          class="tap-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5"
+          aria-label="รีเฟรช"
+          class="tap-btn p-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white"
         >
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-          รีเฟรช
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
 
         <button
           onclick="exportCsv()"
-          class="tap-btn px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5"
+          class="tap-btn px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold flex items-center gap-1.5"
         >
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          Export CSV
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>CSV</span>
         </button>
 
         <button
           onclick="window.print()"
-          class="tap-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5"
+          class="tap-btn px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-bold hidden sm:flex items-center gap-1.5"
         >
-          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-          พิมพ์
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>พิมพ์</span>
         </button>
 
         <a
-          id="back-to-form-link"
+          id="back-to-form-link-desktop"
           href="index.html"
-          class="tap-btn px-3 py-2 rounded-xl bg-white text-tea-800 hover:bg-cream-100 text-xs font-bold flex items-center gap-1.5"
+          class="tap-btn px-3.5 py-2.5 rounded-xl bg-white text-tea-800 hover:bg-cream-100 text-sm font-bold hidden sm:flex items-center gap-1.5"
         >
-          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
-          หน้าเก็บผล
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>หน้าเก็บผล</span>
         </a>
       </div>
     </div>
@@ -182,21 +189,16 @@
 
       <!-- Overall Product Leaderboard & Chart -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 print-break-inside">
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-base font-bold text-gray-800">อันดับสินค้าภาพรวม (Overall Leaderboard)</h3>
-              <p class="text-xs text-gray-500">คำนวณคะแนนรวมเฉลี่ย (0–100) จากทุกด้านการทดสอบ</p>
-            </div>
-          </div>
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5">
+          <h3 class="text-base sm:text-lg font-bold text-gray-800 mb-3">อันดับสินค้าภาพรวม</h3>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
+            <table class="w-full text-sm sm:text-base text-left">
               <thead>
-                <tr class="border-b border-cream-200 text-xs text-gray-500">
-                  <th class="py-2.5 px-2 w-12 text-center">อันดับ</th>
+                <tr class="border-b border-cream-200 text-sm text-gray-500">
+                  <th class="py-2.5 px-2 w-12 text-center">#</th>
                   <th class="py-2.5 px-2">สินค้า</th>
                   <th class="py-2.5 px-2">คะแนนรวม</th>
-                  <th class="py-2.5 px-2 hidden sm:table-cell">จุดเด่น / สรุป</th>
+                  <th class="py-2.5 px-2 hidden sm:table-cell">จุดเด่น</th>
                 </tr>
               </thead>
               <tbody id="leaderboard-tbody" class="divide-y divide-cream-100"></tbody>
@@ -204,9 +206,8 @@
           </div>
         </div>
 
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-cream-200 shadow-sm p-5 flex flex-col">
-          <h3 class="text-base font-bold text-gray-800 mb-1">กราฟเปรียบเทียบคะแนนรวมทุกสินค้า</h3>
-          <p class="text-xs text-gray-500 mb-4">คะแนนดัชนีรวมเต็ม 100 คะแนน</p>
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-cream-200 shadow-sm p-4 sm:p-5 flex flex-col">
+          <h3 class="text-base sm:text-lg font-bold text-gray-800 mb-3">กราฟคะแนนรวม (เต็ม 100)</h3>
           <div class="flex-1 min-h-[260px] relative">
             <canvas id="overall-chart"></canvas>
           </div>
