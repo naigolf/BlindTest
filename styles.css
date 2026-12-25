@@ -20,8 +20,14 @@ body {
   font-family: 'Noto Sans Thai', 'Prompt', system-ui, -apple-system, sans-serif;
   background-color: var(--tea-bg);
   color: var(--tea-text);
+  font-size: 16px;
+  line-height: 1.5;
   margin: 0;
   padding: 0;
+}
+
+input, select, textarea {
+  font-size: 16px; /* ป้องกันมือถือซูมอัตโนมัติเวลาพิมพ์ */
 }
 
 /* Touch-friendly press animation */
