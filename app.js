@@ -4,33 +4,28 @@
 
 const CRITERIA_TYPES = {
   ranking: {
-    label: 'เรียงลำดับ (Ranking 1–N)',
+    label: 'เรียงลำดับ (1–10)',
     shortLabel: 'เรียงลำดับ',
-    desc: 'แตะเรียงลำดับสินค้าจากชอบมากที่สุดไปน้อยที่สุด (เช่น 3 > 5 > 9 > 4 > 7)',
     badgeClass: 'bg-emerald-100 text-emerald-800'
   },
   compare: {
-    label: 'เปรียบเทียบเป็นคู่ (A vs B)',
-    shortLabel: 'เปรียบเทียบคู่',
-    desc: 'จับคู่สินค้า เช่น ตัวที่ 1 กับ 2 แล้วเลือกตัวที่ชอบกว่า',
+    label: 'เปรียบเทียบ (A vs B)',
+    shortLabel: 'เปรียบเทียบ',
     badgeClass: 'bg-blue-100 text-blue-800'
   },
   rating: {
-    label: 'ให้คะแนน (Rating 1–5 หรือ 1–10)',
+    label: 'ให้คะแนน (1–5 / 1–10)',
     shortLabel: 'ให้คะแนน',
-    desc: 'ให้คะแนนสินค้าแต่ละตัวในด้านนี้',
     badgeClass: 'bg-amber-100 text-amber-800'
   },
   jar: {
-    label: 'ระดับความพอดี (อ่อนไป / พอดี / เข้มไป)',
-    shortLabel: 'ระดับความพอดี (JAR)',
-    desc: 'มาตรฐาน Sensory Test ประเมินว่าความเข้ม/รสชาติพอดีหรือไม่',
+    label: 'ความพอดี (อ่อน / พอดี / เข้ม)',
+    shortLabel: 'ความพอดี',
     badgeClass: 'bg-purple-100 text-purple-800'
   },
   choice: {
-    label: 'เลือกตัวที่ชอบที่สุด (Pick Winner)',
-    shortLabel: 'เลือกตัวที่ชอบ',
-    desc: 'เลือกสินค้าที่โดดเด่นที่สุด 1 ตัว หรือหลายตัว',
+    label: 'เลือกตัวที่ชอบ',
+    shortLabel: 'เลือกที่ชอบ',
     badgeClass: 'bg-rose-100 text-rose-800'
   }
 };
@@ -86,13 +81,13 @@ function updateConnectionBadge() {
   if (urlInput) urlInput.value = apiUrl;
 
   if (TeaAPI.isDemoMode()) {
-    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium';
-    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> โหมดทดลอง (Local)';
-    if (statusText) statusText.textContent = 'สถานะ: โหมดทดลองใช้งาน (เก็บข้อมูลในเบราว์เซอร์)';
+    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold';
+    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> ทดลอง';
+    if (statusText) statusText.textContent = 'โหมดทดลอง (Local)';
   } else {
-    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium';
-    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> เชื่อมต่อ Google Sheet แล้ว';
-    if (statusText) statusText.textContent = 'สถานะ: เชื่อมต่อ Google Apps Script พร้อมใช้งาน';
+    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold';
+    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sheet';
+    if (statusText) statusText.textContent = 'เชื่อมต่อ Google Sheet แล้ว';
   }
 }
 
@@ -140,14 +135,14 @@ function switchTab(tab) {
   if (tab === 'tasting') {
     tastingView.classList.remove('hidden');
     settingsView.classList.add('hidden');
-    tabTasting.className = 'tap-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 bg-tea-600 text-white shadow-sm';
-    tabSettings.className = 'tap-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 text-gray-600 hover:text-tea-700';
+    tabTasting.className = 'tap-btn py-2.5 px-3 rounded-lg text-base font-bold flex items-center justify-center gap-1.5 bg-tea-600 text-white shadow-sm';
+    tabSettings.className = 'tap-btn py-2.5 px-3 rounded-lg text-base font-bold flex items-center justify-center gap-1.5 text-gray-600 hover:text-tea-700';
     renderTastingView();
   } else {
     tastingView.classList.add('hidden');
     settingsView.classList.remove('hidden');
-    tabSettings.className = 'tap-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 bg-tea-600 text-white shadow-sm';
-    tabTasting.className = 'tap-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 text-gray-600 hover:text-tea-700';
+    tabSettings.className = 'tap-btn py-2.5 px-3 rounded-lg text-base font-bold flex items-center justify-center gap-1.5 bg-tea-600 text-white shadow-sm';
+    tabTasting.className = 'tap-btn py-2.5 px-3 rounded-lg text-base font-bold flex items-center justify-center gap-1.5 text-gray-600 hover:text-tea-700';
     renderSettingsView();
   }
   lucide.createIcons();
@@ -242,19 +237,19 @@ function renderTesterList() {
       <button
         type="button"
         onclick="selectTester('${escapeAttr(t.name)}')"
-        class="tap-btn relative text-left p-3 rounded-xl border-2 transition-all ${
+        class="tap-btn relative text-left p-3.5 rounded-xl border-2 transition-all ${
           isSelected
             ? 'border-tea-600 bg-tea-50 shadow-sm'
             : 'border-cream-200 bg-white hover:border-tea-300'
         }"
       >
         <div class="flex items-center justify-between gap-1">
-          <span class="font-bold text-sm ${isSelected ? 'text-tea-800' : 'text-gray-800'} truncate">${escapeHtml(t.name)}</span>
+          <span class="font-bold text-base ${isSelected ? 'text-tea-800' : 'text-gray-800'} truncate">${escapeHtml(t.name)}</span>
           ${isSelected ? '<span class="w-5 h-5 rounded-full bg-tea-600 text-white flex items-center justify-center text-xs shrink-0">✓</span>' : ''}
         </div>
         <div class="flex items-center justify-between mt-1">
-          <span class="text-xs text-gray-500 truncate">${escapeHtml(t.department || 'เจ้าหน้าที่')}</span>
-          ${isSubmitted ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">ส่งแล้ว</span>' : ''}
+          <span class="text-xs text-gray-500 truncate">${escapeHtml(t.department || '')}</span>
+          ${isSubmitted ? '<span class="text-xs px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">ส่งแล้ว</span>' : ''}
         </div>
       </button>
     `;
@@ -319,12 +314,12 @@ function renderTastingCriteria() {
 function getCriteriaInstruction(c, totalProducts) {
   if (c.type === 'ranking') {
     const maxRank = Math.min(Number(c.config?.maxRank) || totalProducts, totalProducts);
-    return `กดเลือกสินค้าตามลำดับที่ชอบ จากอันดับ 1 (ชอบที่สุด) ถึงอันดับ ${maxRank}`;
+    return `แตะเรียงอันดับ 1–${maxRank}`;
   }
-  if (c.type === 'compare') return 'กดเลือกสินค้าที่ชอบมากกว่าในแต่ละคู่';
-  if (c.type === 'rating') return `กดให้คะแนนแต่ละสินค้า (1 = น้อยที่สุด, ${c.config?.maxScore || 10} = ดีที่สุด)`;
-  if (c.type === 'jar') return 'ประเมินระดับความเข้ม/รสชาติของแต่ละสินค้าว่า อ่อนไป พอดี หรือ เข้มไป';
-  if (c.type === 'choice') return c.config?.multiple ? 'กดเลือกสินค้าที่ชอบได้มากกว่า 1 รายการ' : 'กดเลือกสินค้าที่ชอบที่สุด 1 รายการ';
+  if (c.type === 'compare') return 'เลือกตัวที่ชอบกว่า';
+  if (c.type === 'rating') return `ให้คะแนน 1–${c.config?.maxScore || 10}`;
+  if (c.type === 'jar') return 'เลือก อ่อนไป / พอดี / เข้มไป';
+  if (c.type === 'choice') return c.config?.multiple ? 'เลือกได้หลายตัว' : 'เลือก 1 ตัวที่ชอบที่สุด';
   return '';
 }
 
@@ -336,23 +331,22 @@ function renderRankingWidget(c, products, productMap) {
 
   const summaryBar = order.length > 0
     ? `
-      <div class="mb-4 p-3 rounded-xl bg-tea-50 border border-tea-200 flex flex-wrap items-center justify-between gap-2">
+      <div class="mb-3 p-3 rounded-xl bg-tea-50 border border-tea-200 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-sm">
-          <span class="text-xs font-bold text-tea-700 mr-1">ลำดับที่เลือก:</span>
           ${order.map((pid, idx) => `
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-tea-200 font-bold text-tea-800 shadow-2xs">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-tea-200 font-bold text-tea-800">
               <span class="text-xs text-tea-500">${idx + 1}.</span>${escapeHtml(productMap[pid]?.name || pid)}
             </span>
             ${idx < order.length - 1 ? '<span class="text-tea-400 font-bold">›</span>' : ''}
           `).join('')}
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="undoRanking('${c.id}')" class="tap-btn px-2.5 py-1 rounded-lg bg-white border border-cream-300 text-xs font-semibold text-gray-600 hover:bg-cream-100">ย้อนกลับ</button>
-          <button type="button" onclick="clearRanking('${c.id}')" class="tap-btn px-2.5 py-1 rounded-lg bg-white border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">ล้างลำดับ</button>
+          <button type="button" onclick="undoRanking('${c.id}')" class="tap-btn px-3 py-1.5 rounded-lg bg-white border border-cream-300 text-sm font-semibold text-gray-600">ย้อน</button>
+          <button type="button" onclick="clearRanking('${c.id}')" class="tap-btn px-3 py-1.5 rounded-lg bg-white border border-red-200 text-sm font-semibold text-red-600">ล้าง</button>
         </div>
       </div>
     `
-    : `<div class="mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">แตะที่ปุ่มสินค้าด้านล่างเพื่อเรียงอันดับ 1 → ${maxRank} (แตะซ้ำเพื่อเอาออก)</div>`;
+    : '';
 
   const buttons = products.map(p => {
     const rankIdx = order.indexOf(p.id);
@@ -488,6 +482,7 @@ function selectCompareWinner(criteriaId, pairIdx, winnerId) {
 function renderRatingWidget(c, products) {
   const maxScore = Number(c.config?.maxScore) || 10;
   const scores = (state.answers[c.id] && state.answers[c.id].scores) || {};
+  const gridCols = maxScore === 5 ? 'grid-cols-5' : 'grid-cols-5 sm:grid-cols-10';
 
   return `
     <div class="space-y-3">
@@ -500,7 +495,7 @@ function renderRatingWidget(c, products) {
             <button
               type="button"
               onclick="selectRatingScore('${c.id}', '${p.id}', ${s})"
-              class="tap-btn flex-1 min-w-[34px] h-10 rounded-lg border font-bold text-sm ${
+              class="tap-btn h-11 sm:h-12 rounded-xl border-2 font-bold text-base ${
                 active
                   ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
                   : 'border-cream-300 bg-white hover:border-amber-400 text-gray-700'
@@ -509,14 +504,14 @@ function renderRatingWidget(c, products) {
           `;
         }
         return `
-          <div class="p-3 rounded-xl bg-cream-50 border border-cream-200">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-bold text-sm text-gray-800">${escapeHtml(p.name)}</span>
-              <span class="text-xs font-bold ${current ? 'text-amber-700' : 'text-gray-400'}">
-                ${current ? `${current} / ${maxScore} คะแนน` : 'ยังไม่ให้คะแนน'}
+          <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="font-bold text-base text-gray-800">${escapeHtml(p.name)}</span>
+              <span class="text-sm font-bold ${current ? 'text-amber-700' : 'text-gray-400'}">
+                ${current ? `${current} / ${maxScore}` : '-'}
               </span>
             </div>
-            <div class="flex flex-wrap gap-1.5">${btns}</div>
+            <div class="grid ${gridCols} gap-2">${btns}</div>
           </div>
         `;
       }).join('')}
@@ -545,14 +540,14 @@ function renderJarWidget(c, products) {
       ${products.map(p => {
         const cur = levels[p.id];
         return `
-          <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <span class="font-bold text-sm text-gray-800">${escapeHtml(p.name)}</span>
+          <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <span class="font-bold text-base text-gray-800">${escapeHtml(p.name)}</span>
             <div class="grid grid-cols-3 gap-2 sm:w-80">
               ${opts.map(o => `
                 <button
                   type="button"
                   onclick="selectJarLevel('${c.id}', '${p.id}', '${o.key}')"
-                  class="tap-btn py-2 px-2 rounded-xl border-2 text-xs sm:text-sm font-bold ${
+                  class="tap-btn py-3 px-2 rounded-xl border-2 text-sm sm:text-base font-bold ${
                     cur === o.key
                       ? o.activeClass + ' shadow-sm'
                       : 'border-cream-300 bg-white hover:border-tea-300 text-gray-700'
@@ -771,25 +766,19 @@ function loadEditorFromSession(session) {
 
 function startNewSessionEditor(renderNow = true) {
   state.editingSessionId = null;
-  state.editorProducts = [
-    { id: 'p1', name: 'ชา 1' },
-    { id: 'p2', name: 'ชา 2' },
-    { id: 'p3', name: 'ชา 3' }
-  ];
-  state.editorCriteria = [
-    { id: 'c' + Date.now(), name: 'รสชาติโดยรวม', type: 'ranking', config: { maxRank: 3 } }
-  ];
+  state.editorProducts = [];
+  state.editorCriteria = [];
 
   const nameEl = document.getElementById('set-test-name');
   const dateEl = document.getElementById('set-test-date');
   const titleEl = document.getElementById('editor-mode-title');
   if (nameEl) nameEl.value = '';
   if (dateEl) dateEl.value = getTodayStr();
-  if (titleEl) titleEl.textContent = 'สร้างรอบการเทสชาใหม่';
+  if (titleEl) titleEl.textContent = 'สร้างรอบเทสใหม่';
 
   if (renderNow) {
     renderSettingsView();
-    showToast('พร้อมสร้างรอบการเทสใหม่แล้ว', 'info');
+    showToast('พร้อมสร้างรอบใหม่แล้ว', 'info');
   }
 }
 
@@ -829,15 +818,14 @@ function removeEditorProduct(id) {
 function renderEditorProducts() {
   const container = document.getElementById('settings-products-list');
   if (state.editorProducts.length === 0) {
-    container.innerHTML = `<span class="text-xs text-gray-400">ยังไม่มีรายการสินค้า — พิมพ์ชื่อสั้นๆ ด้านบนแล้วกด "เพิ่มสินค้า"</span>`;
+    container.innerHTML = `<span class="text-sm text-gray-400">ยังไม่มีสินค้า</span>`;
     return;
   }
 
   container.innerHTML = state.editorProducts.map((p, idx) => `
-    <span class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-xl bg-white border border-tea-200 text-sm font-semibold text-tea-800 shadow-2xs">
-      <span class="text-xs text-tea-400">#${idx + 1}</span>
+    <span class="inline-flex items-center gap-1.5 pl-3.5 pr-2 py-2 rounded-xl bg-white border border-tea-200 text-base font-bold text-tea-800 shadow-2xs">
       <span>${escapeHtml(p.name)}</span>
-      <button type="button" onclick="removeEditorProduct('${p.id}')" class="w-5 h-5 rounded-full hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center text-xs">✕</button>
+      <button type="button" onclick="removeEditorProduct('${p.id}')" class="w-6 h-6 rounded-full hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center text-sm">✕</button>
     </span>
   `).join('');
 }
@@ -939,7 +927,7 @@ function removeComparePair(criteriaIdx, pairIdx) {
 function renderEditorCriteria() {
   const container = document.getElementById('settings-criteria-list');
   if (state.editorCriteria.length === 0) {
-    container.innerHTML = `<div class="p-4 text-center rounded-xl bg-cream-50 border border-dashed border-cream-300 text-xs text-gray-400">ยังไม่มีประเภทการเทส — กดปุ่ม "+ เพิ่มประเภทการเทส" ด้านบน</div>`;
+    container.innerHTML = `<div class="p-5 text-center rounded-xl bg-cream-50 border border-dashed border-cream-300 text-sm text-gray-500">กดปุ่ม "+ เพิ่มประเภท" เพื่อเพิ่มด้านที่ต้องการเทส</div>`;
     return;
   }
 
@@ -949,79 +937,73 @@ function renderEditorCriteria() {
     ).join('');
 
   container.innerHTML = state.editorCriteria.map((c, idx) => {
-    const meta = CRITERIA_TYPES[c.type] || CRITERIA_TYPES.ranking;
     let extraConfigHtml = '';
 
     if (c.type === 'ranking') {
       const maxRank = Number(c.config?.maxRank) || Math.max(state.editorProducts.length, 5);
       extraConfigHtml = `
-        <div class="mt-3 pt-3 border-t border-cream-200 flex flex-wrap items-center gap-3 text-xs text-gray-600">
-          <label class="flex items-center gap-2">
-            <span>จำนวนอันดับที่ต้องเรียง (1–10):</span>
-            <input
-              type="number" min="2" max="10" value="${maxRank}"
-              onchange="updateCriteriaConfig(${idx}, 'maxRank', Number(this.value))"
-              class="w-16 rounded-lg border border-cream-300 bg-white px-2 py-1 text-center font-bold"
-            />
-          </label>
-          <span class="text-gray-400">(จะจำกัดไม่เกินจำนวนสินค้าที่มี)</span>
+        <div class="mt-3 pt-3 border-t border-cream-200 flex items-center gap-2 text-sm text-gray-700">
+          <span>เรียงอันดับ 1 ถึง</span>
+          <input
+            type="number" min="2" max="10" value="${maxRank}"
+            onchange="updateCriteriaConfig(${idx}, 'maxRank', Number(this.value))"
+            class="w-16 rounded-lg border border-cream-300 bg-white px-2 py-1.5 text-center font-bold text-base"
+          />
         </div>
       `;
     } else if (c.type === 'compare') {
       const pairs = (c.config && c.config.pairs) || [];
       const allowTie = Boolean(c.config?.allowTie);
       extraConfigHtml = `
-        <div class="mt-3 pt-3 border-t border-cream-200 space-y-2">
+        <div class="mt-3 pt-3 border-t border-cream-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-gray-600">กำหนดคู่เปรียบเทียบ (${pairs.length} คู่):</span>
+            <span class="text-sm font-bold text-gray-700">คู่เปรียบเทียบ (${pairs.length})</span>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="addComparePair(${idx})" class="tap-btn px-2.5 py-1 rounded-lg bg-white border border-tea-300 text-tea-700 text-xs font-semibold">+ เพิ่มคู่</button>
-              <button type="button" onclick="generateAllComparePairs(${idx})" class="tap-btn px-2.5 py-1 rounded-lg bg-tea-50 border border-tea-200 text-tea-700 text-xs font-semibold">สร้างคู่ทั้งหมดอัตโนมัติ</button>
+              <button type="button" onclick="addComparePair(${idx})" class="tap-btn px-3 py-1.5 rounded-lg bg-white border border-tea-300 text-tea-700 text-sm font-bold">+ คู่</button>
+              <button type="button" onclick="generateAllComparePairs(${idx})" class="tap-btn px-3 py-1.5 rounded-lg bg-tea-50 border border-tea-200 text-tea-700 text-sm font-bold">สร้างทุกคู่</button>
             </div>
           </div>
-          <div class="space-y-1.5">
+          <div class="space-y-2">
             ${pairs.map((pair, pIdx) => `
-              <div class="flex items-center gap-2 bg-white p-2 rounded-lg border border-cream-200">
-                <span class="text-xs text-gray-400 w-10">คู่ ${pIdx + 1}</span>
-                <select onchange="updateComparePair(${idx}, ${pIdx}, 'a', this.value)" class="flex-1 rounded-lg border border-cream-300 px-2 py-1 text-xs font-semibold bg-cream-50">
+              <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-cream-200">
+                <select onchange="updateComparePair(${idx}, ${pIdx}, 'a', this.value)" class="flex-1 min-w-0 rounded-lg border border-cream-300 px-2 py-2 text-sm font-bold bg-cream-50">
                   ${productOptions(pair.a)}
                 </select>
                 <span class="text-xs font-bold text-gray-400">VS</span>
-                <select onchange="updateComparePair(${idx}, ${pIdx}, 'b', this.value)" class="flex-1 rounded-lg border border-cream-300 px-2 py-1 text-xs font-semibold bg-cream-50">
+                <select onchange="updateComparePair(${idx}, ${pIdx}, 'b', this.value)" class="flex-1 min-w-0 rounded-lg border border-cream-300 px-2 py-2 text-sm font-bold bg-cream-50">
                   ${productOptions(pair.b)}
                 </select>
-                <button type="button" onclick="removeComparePair(${idx}, ${pIdx})" class="text-gray-400 hover:text-red-500 px-1.5 text-xs">✕</button>
+                <button type="button" onclick="removeComparePair(${idx}, ${pIdx})" class="text-gray-400 hover:text-red-500 p-1.5 text-base">✕</button>
               </div>
             `).join('')}
           </div>
-          <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer pt-1">
-            <input type="checkbox" ${allowTie ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'allowTie', this.checked)" class="accent-tea-600" />
-            อนุญาตให้เลือก "เสมอกัน" ได้
+          <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer pt-1">
+            <input type="checkbox" ${allowTie ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'allowTie', this.checked)" class="w-4 h-4 accent-tea-600" />
+            เลือกเสมอกันได้
           </label>
         </div>
       `;
     } else if (c.type === 'rating') {
       const maxScore = Number(c.config?.maxScore) || 10;
       extraConfigHtml = `
-        <div class="mt-3 pt-3 border-t border-cream-200 flex items-center gap-3 text-xs text-gray-600">
-          <span>สเกลคะแนน:</span>
-          <label class="inline-flex items-center gap-1 cursor-pointer">
-            <input type="radio" name="rating-scale-${idx}" value="5" ${maxScore === 5 ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'maxScore', 5)" class="accent-tea-600" />
-            1–5 คะแนน
+        <div class="mt-3 pt-3 border-t border-cream-200 flex items-center gap-4 text-sm text-gray-700">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+            <input type="radio" name="rating-scale-${idx}" value="5" ${maxScore === 5 ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'maxScore', 5)" class="w-4 h-4 accent-tea-600" />
+            1–5
           </label>
-          <label class="inline-flex items-center gap-1 cursor-pointer">
-            <input type="radio" name="rating-scale-${idx}" value="10" ${maxScore === 10 ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'maxScore', 10)" class="accent-tea-600" />
-            1–10 คะแนน
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+            <input type="radio" name="rating-scale-${idx}" value="10" ${maxScore === 10 ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'maxScore', 10)" class="w-4 h-4 accent-tea-600" />
+            1–10
           </label>
         </div>
       `;
     } else if (c.type === 'choice') {
       const multiple = Boolean(c.config?.multiple);
       extraConfigHtml = `
-        <div class="mt-3 pt-3 border-t border-cream-200 flex items-center gap-3 text-xs text-gray-600">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" ${multiple ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'multiple', this.checked)" class="accent-tea-600" />
-            อนุญาตให้เลือกได้มากกว่า 1 รายการ
+        <div class="mt-3 pt-3 border-t border-cream-200 flex items-center gap-2 text-sm text-gray-700">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${multiple ? 'checked' : ''} onchange="updateCriteriaConfig(${idx}, 'multiple', this.checked)" class="w-4 h-4 accent-tea-600" />
+            เลือกได้หลายตัว
           </label>
         </div>
       `;
@@ -1029,42 +1011,35 @@ function renderEditorCriteria() {
 
     return `
       <div class="p-4 rounded-xl bg-cream-50 border border-cream-200">
-        <div class="flex flex-wrap items-start gap-3">
-          <span class="w-6 h-6 rounded-full bg-tea-600 text-white text-xs font-bold flex items-center justify-center mt-2 shrink-0">${idx + 1}</span>
+        <div class="flex items-start gap-2.5">
+          <span class="w-7 h-7 rounded-full bg-tea-600 text-white text-sm font-bold flex items-center justify-center mt-1 shrink-0">${idx + 1}</span>
           <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-semibold text-gray-500 mb-1">ชื่อด้าน / ประเภทการเทส</label>
-              <input
-                type="text"
-                value="${escapeAttr(c.name)}"
-                placeholder="เช่น รสชาติ, กลิ่นหอม, สีของน้ำชา"
-                oninput="updateCriteriaField(${idx}, 'name', this.value)"
-                class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:border-tea-500"
-              />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-gray-500 mb-1">รูปแบบการเก็บผล</label>
-              <select
-                onchange="updateCriteriaField(${idx}, 'type', this.value)"
-                class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:border-tea-500"
-              >
-                ${Object.entries(CRITERIA_TYPES).map(([k, v]) =>
-                  `<option value="${k}" ${c.type === k ? 'selected' : ''}>${v.label}</option>`
-                ).join('')}
-              </select>
-            </div>
+            <input
+              type="text"
+              value="${escapeAttr(c.name)}"
+              placeholder="ชื่อด้าน เช่น รสชาติ, กลิ่น"
+              oninput="updateCriteriaField(${idx}, 'name', this.value)"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-base font-medium focus:outline-none focus:border-tea-500"
+            />
+            <select
+              onchange="updateCriteriaField(${idx}, 'type', this.value)"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-base font-medium focus:outline-none focus:border-tea-500"
+            >
+              ${Object.entries(CRITERIA_TYPES).map(([k, v]) =>
+                `<option value="${k}" ${c.type === k ? 'selected' : ''}>${v.label}</option>`
+              ).join('')}
+            </select>
           </div>
           <button
             type="button"
             onclick="removeCriteriaItem(${idx})"
-            title="ลบประเภทนี้"
-            class="tap-btn mt-6 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
+            aria-label="ลบ"
+            class="tap-btn p-2.5 rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 shrink-0"
           >
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
           </button>
         </div>
-        <p class="text-[11px] text-gray-500 mt-2 pl-9">${meta.desc}</p>
-        <div class="pl-0 sm:pl-9">${extraConfigHtml}</div>
+        ${extraConfigHtml}
       </div>
     `;
   }).join('');
