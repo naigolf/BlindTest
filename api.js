@@ -3,7 +3,7 @@
  * พร้อมโหมดทดลองใช้งาน (Demo Mode) ผ่าน LocalStorage เมื่อยังไม่ได้ตั้งค่า URL
  */
 (function () {
-  const DEMO_STORAGE_KEY = 'tea_sensory_demo_db_v1';
+  const DEMO_STORAGE_KEY = 'tea_sensory_demo_db_v2';
   const SAVED_API_KEY = 'tea_sensory_gas_api_url';
 
   function getApiUrl() {
@@ -50,214 +50,15 @@
   }
 
   function createInitialDemoDb() {
-    const today = getTodayStr();
-    const sessionId = 'SES-DEMO-001';
-    const products = [
-      { id: 'p3', name: 'ชา 3' },
-      { id: 'p5', name: 'ชา 5' },
-      { id: 'p9', name: 'ชา 9' },
-      { id: 'p4', name: 'ชา 4' },
-      { id: 'p7', name: 'ชา 7' }
-    ];
-    const criteria = [
-      {
-        id: 'c1',
-        name: 'รสชาติโดยรวม',
-        type: 'ranking',
-        config: { maxRank: 5 }
-      },
-      {
-        id: 'c2',
-        name: 'เปรียบเทียบกลิ่นหอม',
-        type: 'compare',
-        config: {
-          pairs: [
-            { a: 'p3', b: 'p5' },
-            { a: 'p9', b: 'p4' },
-            { a: 'p3', b: 'p9' }
-          ],
-          allowTie: false
-        }
-      },
-      {
-        id: 'c3',
-        name: 'คะแนนความกลมกล่อม',
-        type: 'rating',
-        config: { maxScore: 10 }
-      },
-      {
-        id: 'c4',
-        name: 'ระดับความเข้มของชา',
-        type: 'jar',
-        config: {}
-      },
-      {
-        id: 'c5',
-        name: 'ตัวที่อยากให้วางขายที่สุด',
-        type: 'choice',
-        config: { multiple: false }
-      }
-    ];
-
-    const sessions = [
-      {
-        session_id: sessionId,
-        test_name: 'เทสชาสูตรพรีเมียม ล็อตพัฒนา #1',
-        test_date: today,
-        status: 'active',
-        products,
-        criteria,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }
-    ];
-
     const testers = [
       { tester_id: 'T01', name: 'คุณสมชาย', department: 'R&D', active: true },
       { tester_id: 'T02', name: 'คุณสมหญิง', department: 'QC', active: true },
       { tester_id: 'T03', name: 'คุณมานะ', department: 'ผลิต', active: true },
       { tester_id: 'T04', name: 'คุณพิมพ์ใจ', department: 'การตลาด', active: true },
-      { tester_id: 'T05', name: 'คุณวิชัย', department: 'ผู้บริหาร', active: true },
-      { tester_id: 'T06', name: 'คุณนภา', department: 'QA', active: true }
+      { tester_id: 'T05', name: 'คุณวิชัย', department: 'ผู้บริหาร', active: true }
     ];
 
-    // ข้อมูลตัวอย่างผลเทส 3 คน เพื่อให้หน้า Dashboard เห็นภาพทันที
-    const now = Date.now();
-    const demoVotes = [
-      {
-        tester: 'คุณสมชาย',
-        offset: -3600000,
-        ranking: ['p9', 'p3', 'p5', 'p7', 'p4'],
-        compare: [
-          { a: 'p3', b: 'p5', winner: 'p3' },
-          { a: 'p9', b: 'p4', winner: 'p9' },
-          { a: 'p3', b: 'p9', winner: 'p9' }
-        ],
-        rating: { p3: 8, p5: 7, p9: 9, p4: 6, p7: 7 },
-        jar: { p3: 'just_right', p5: 'too_weak', p9: 'just_right', p4: 'too_strong', p7: 'just_right' },
-        choice: ['p9'],
-        note: 'ชา 9 หอมชัด หวานปลายลิ้นดีมาก'
-      },
-      {
-        tester: 'คุณสมหญิง',
-        offset: -2400000,
-        ranking: ['p3', 'p9', 'p7', 'p5', 'p4'],
-        compare: [
-          { a: 'p3', b: 'p5', winner: 'p3' },
-          { a: 'p9', b: 'p4', winner: 'p9' },
-          { a: 'p3', b: 'p9', winner: 'p3' }
-        ],
-        rating: { p3: 9, p5: 6, p9: 8, p4: 5, p7: 8 },
-        jar: { p3: 'just_right', p5: 'too_weak', p9: 'too_strong', p4: 'too_strong', p7: 'just_right' },
-        choice: ['p3'],
-        note: 'ชา 3 ดื่มง่าย นุ่ม ไม่ฝาด'
-      },
-      {
-        tester: 'คุณมานะ',
-        offset: -1200000,
-        ranking: ['p9', 'p7', 'p3', 'p5', 'p4'],
-        compare: [
-          { a: 'p3', b: 'p5', winner: 'p5' },
-          { a: 'p9', b: 'p4', winner: 'p9' },
-          { a: 'p3', b: 'p9', winner: 'p9' }
-        ],
-        rating: { p3: 7, p5: 7, p9: 9, p4: 6, p7: 8 },
-        jar: { p3: 'too_weak', p5: 'just_right', p9: 'just_right', p4: 'too_strong', p7: 'just_right' },
-        choice: ['p9'],
-        note: 'ชา 9 กลิ่นเอกลักษณ์ดี สีสวย'
-      }
-    ];
-
-    const nameMap = Object.fromEntries(products.map(p => [p.id, p.name]));
-    const jarLabels = { too_weak: 'อ่อนไป', just_right: 'พอดี', too_strong: 'เข้มไป' };
-    const responses = [];
-
-    demoVotes.forEach((v, idx) => {
-      const subId = `SUB-DEMO-${idx + 1}`;
-      const ts = new Date(now + v.offset).toISOString();
-
-      responses.push({
-        response_id: `RES-D-${idx}-1`,
-        submission_id: subId,
-        timestamp: ts,
-        session_id: sessionId,
-        test_name: sessions[0].test_name,
-        test_date: today,
-        tester_name: v.tester,
-        criteria_id: 'c1',
-        criteria_name: 'รสชาติโดยรวม',
-        criteria_type: 'ranking',
-        answer_summary: v.ranking.map((id, r) => `${r + 1}.${nameMap[id]}`).join(' > '),
-        answer: { order: v.ranking },
-        note: v.note
-      });
-
-      responses.push({
-        response_id: `RES-D-${idx}-2`,
-        submission_id: subId,
-        timestamp: ts,
-        session_id: sessionId,
-        test_name: sessions[0].test_name,
-        test_date: today,
-        tester_name: v.tester,
-        criteria_id: 'c2',
-        criteria_name: 'เปรียบเทียบกลิ่นหอม',
-        criteria_type: 'compare',
-        answer_summary: v.compare.map(c => `${nameMap[c.a]} vs ${nameMap[c.b]} → ${nameMap[c.winner]}`).join(' | '),
-        answer: { comparisons: v.compare },
-        note: ''
-      });
-
-      responses.push({
-        response_id: `RES-D-${idx}-3`,
-        submission_id: subId,
-        timestamp: ts,
-        session_id: sessionId,
-        test_name: sessions[0].test_name,
-        test_date: today,
-        tester_name: v.tester,
-        criteria_id: 'c3',
-        criteria_name: 'คะแนนความกลมกล่อม',
-        criteria_type: 'rating',
-        answer_summary: Object.entries(v.rating).map(([id, sc]) => `${nameMap[id]}:${sc}`).join(', '),
-        answer: { scores: v.rating },
-        note: ''
-      });
-
-      responses.push({
-        response_id: `RES-D-${idx}-4`,
-        submission_id: subId,
-        timestamp: ts,
-        session_id: sessionId,
-        test_name: sessions[0].test_name,
-        test_date: today,
-        tester_name: v.tester,
-        criteria_id: 'c4',
-        criteria_name: 'ระดับความเข้มของชา',
-        criteria_type: 'jar',
-        answer_summary: Object.entries(v.jar).map(([id, val]) => `${nameMap[id]}:${jarLabels[val]}`).join(', '),
-        answer: { levels: v.jar },
-        note: ''
-      });
-
-      responses.push({
-        response_id: `RES-D-${idx}-5`,
-        submission_id: subId,
-        timestamp: ts,
-        session_id: sessionId,
-        test_name: sessions[0].test_name,
-        test_date: today,
-        tester_name: v.tester,
-        criteria_id: 'c5',
-        criteria_name: 'ตัวที่อยากให้วางขายที่สุด',
-        criteria_type: 'choice',
-        answer_summary: v.choice.map(id => nameMap[id]).join(', '),
-        answer: { selected: v.choice },
-        note: ''
-      });
-    });
-
-    return { sessions, testers, responses };
+    return { sessions: [], testers, responses: [] };
   }
 
   function loadDemoDb() {
