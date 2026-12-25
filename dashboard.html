@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Executive Dashboard — สรุปผลทดสอบชา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            tea: {
+              50: '#F2F7F4',
+              100: '#E0EDE5',
+              200: '#C2DBCC',
+              300: '#94BFA6',
+              400: '#649E7D',
+              500: '#427F5D',
+              600: '#2D5A3D',
+              700: '#234730',
+              800: '#1B3826',
+              900: '#14291C'
+            },
+            cream: {
+              50: '#FAF9F6',
+              100: '#F6F5F0',
+              200: '#EAE7DD',
+              300: '#DBD6C6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 bg-tea-800 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Executive Tea Tasting Dashboard</h1>
+          <p class="text-xs text-tea-200">สรุปผลการทดสอบชาสำหรับผู้บริหาร · แยกตามสินค้า ด้านการประเมิน และผู้โหวต</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <select
+          id="session-selector"
+          onchange="onSessionChange(this.value)"
+          class="flex-1 sm:flex-none sm:max-w-xs rounded-xl bg-white/10 border border-white/20 text-white text-sm px-3 py-2 focus:outline-none"
+        >
+          <option value="" class="text-gray-800">กำลังโหลดรอบการเทส...</option>
+        </select>
+
+        <button
+          onclick="loadDashboardData(currentSessionId)"
+          class="tap-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5"
+        >
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          รีเฟรช
+        </button>
+
+        <button
+          onclick="exportCsv()"
+          class="tap-btn px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5"
+        >
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Export CSV
+        </button>
+
+        <button
+          onclick="window.print()"
+          class="tap-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5"
+        >
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          พิมพ์
+        </button>
+
+        <a
+          id="back-to-form-link"
+          href="index.html"
+          class="tap-btn px-3 py-2 rounded-xl bg-white text-tea-800 hover:bg-cream-100 text-xs font-bold flex items-center gap-1.5"
+        >
+          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+          หน้าเก็บผล
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Loading -->
+    <div id="dash-loading" class="py-20 text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-tea-100 text-tea-600 mb-3">
+        <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
+      </div>
+      <p class="text-gray-600 font-medium">กำลังประมวลผลข้อมูล Dashboard...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="dash-empty" class="hidden bg-white rounded-2xl border border-cream-200 p-10 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-cream-100 text-gray-400 flex items-center justify-center mb-3">
+        <i data-lucide="inbox" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-lg font-bold text-gray-800">ยังไม่มีข้อมูลผลเทสในรอบนี้</h3>
+      <p class="text-sm text-gray-500 mt-1">เมื่อเจ้าหน้าที่บันทึกผลเทสแล้ว ข้อมูลและกราฟสรุปจะปรากฏที่นี่ทันที</p>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div id="dash-content" class="hidden space-y-6 animate-fade-up">
+
+      <!-- Session Header Info -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="dash-session-title" class="text-xl sm:text-2xl font-bold text-tea-900">-</h2>
+            <span id="dash-mode-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">-</span>
+          </div>
+          <p id="dash-session-meta" class="text-sm text-gray-500 mt-0.5">-</p>
+        </div>
+        <div id="dash-last-updated" class="text-xs text-gray-400"></div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-cream-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-gray-500 mb-1">
+            <span>ผู้ร่วมทดสอบ</span>
+            <i data-lucide="users" class="w-4 h-4 text-tea-600"></i>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-testers" class="text-2xl sm:text-3xl font-bold text-tea-800">0</span>
+            <span id="kpi-testers-sub" class="text-xs text-gray-400">คน</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-cream-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-gray-500 mb-1">
+            <span>สินค้าที่ทดสอบ</span>
+            <i data-lucide="cup-soda" class="w-4 h-4 text-tea-600"></i>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-products" class="text-2xl sm:text-3xl font-bold text-tea-800">0</span>
+            <span class="text-xs text-gray-400">รายการ</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-cream-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-gray-500 mb-1">
+            <span>หัวข้อการประเมิน</span>
+            <i data-lucide="list-checks" class="w-4 h-4 text-tea-600"></i>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-criteria" class="text-2xl sm:text-3xl font-bold text-tea-800">0</span>
+            <span class="text-xs text-gray-400">ด้าน</span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-500 to-amber-600 text-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-amber-100 mb-1">
+            <span>อันดับ 1 ภาพรวม</span>
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-200"></i>
+          </div>
+          <div id="kpi-winner" class="text-xl sm:text-2xl font-bold truncate">-</div>
+          <div id="kpi-winner-score" class="text-xs text-amber-100 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <!-- Overall Product Leaderboard & Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 print-break-inside">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-gray-800">อันดับสินค้าภาพรวม (Overall Leaderboard)</h3>
+              <p class="text-xs text-gray-500">คำนวณคะแนนรวมเฉลี่ย (0–100) จากทุกด้านการทดสอบ</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="border-b border-cream-200 text-xs text-gray-500">
+                  <th class="py-2.5 px-2 w-12 text-center">อันดับ</th>
+                  <th class="py-2.5 px-2">สินค้า</th>
+                  <th class="py-2.5 px-2">คะแนนรวม</th>
+                  <th class="py-2.5 px-2 hidden sm:table-cell">จุดเด่น / สรุป</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-tbody" class="divide-y divide-cream-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-cream-200 shadow-sm p-5 flex flex-col">
+          <h3 class="text-base font-bold text-gray-800 mb-1">กราฟเปรียบเทียบคะแนนรวมทุกสินค้า</h3>
+          <p class="text-xs text-gray-500 mb-4">คะแนนดัชนีรวมเต็ม 100 คะแนน</p>
+          <div class="flex-1 min-h-[260px] relative">
+            <canvas id="overall-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Criteria Breakdown Section -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-bold text-tea-900 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-5 h-5 text-tea-600"></i>
+            เจาะลึกผลทดสอบแยกตามด้าน
+          </h3>
+        </div>
+        <div id="criteria-breakdown-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </div>
+
+      <!-- Individual Voter Breakdown -->
+      <div class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5 print-break-inside">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+              <i data-lucide="user-check" class="w-4 h-4 text-tea-600"></i>
+              รายละเอียดผลโหวตรายบุคคล (ใครโหวตเป็นยังไง)
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">ตรวจสอบคำตอบและความเห็นของผู้ทดสอบแต่ละคนได้ครบทุกด้าน</p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto no-print">
+            <select
+              id="voter-filter-select"
+              onchange="renderVoterTable()"
+              class="flex-1 sm:flex-none rounded-xl border border-cream-300 bg-cream-50 px-3 py-2 text-xs font-semibold text-gray-700 focus:outline-none focus:border-tea-500"
+            >
+              <option value="">ผู้เทสทุกคน</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead id="voter-table-head"></thead>
+            <tbody id="voter-table-body" class="divide-y divide-cream-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

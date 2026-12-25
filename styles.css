@@ -1,0 +1,105 @@
+/* Tea Sensory Lab - Custom Theme Styles */
+:root {
+  --tea-primary: #2D5A3D;
+  --tea-primary-hover: #234730;
+  --tea-secondary: #4A7C59;
+  --tea-accent: #C88A3B;
+  --tea-bg: #F6F5F0;
+  --tea-card: #FFFFFF;
+  --tea-border: #E5E2D9;
+  --tea-text: #1F2A24;
+  --tea-muted: #647068;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Noto Sans Thai', 'Prompt', system-ui, -apple-system, sans-serif;
+  background-color: var(--tea-bg);
+  color: var(--tea-text);
+  margin: 0;
+  padding: 0;
+}
+
+/* Touch-friendly press animation */
+.tap-btn {
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.tap-btn:active {
+  transform: scale(0.97);
+}
+
+/* Ranking card badge */
+.rank-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+/* Smooth fade in */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.25s ease-out forwards;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cfc9bc;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b5ae9e;
+}
+
+/* Toast notification */
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: calc(100vw - 40px);
+}
+
+/* Print styles for executive dashboard */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .print-break-inside {
+    break-inside: avoid;
+  }
+}
