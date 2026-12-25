@@ -91,6 +91,36 @@ function updateConnectionBadge() {
   }
 }
 
+function getProductShortName(p) {
+  if (!p) return '';
+  return (p.short_name && String(p.short_name).trim()) || (p.name && String(p.name).trim()) || (p.full_name && String(p.full_name).trim()) || p.id;
+}
+
+function getProductFullName(p) {
+  if (!p) return '';
+  return (p.full_name && String(p.full_name).trim()) || (p.name && String(p.name).trim()) || '';
+}
+
+function normalizeProductForEditor(p) {
+  // รองรับข้อมูลเดิมที่บันทึกไว้แค่ name (ชื่อเต็ม) โดยไม่ลบ id เดิม
+  const hasExplicitShort = Object.prototype.hasOwnProperty.call(p, 'short_name');
+  const hasExplicitFull = Object.prototype.hasOwnProperty.call(p, 'full_name');
+  if (!hasExplicitShort && !hasExplicitFull) {
+    return {
+      id: p.id,
+      short_name: '',
+      full_name: String(p.name || '').trim(),
+      name: String(p.name || '').trim()
+    };
+  }
+  return {
+    id: p.id,
+    short_name: String(p.short_name || '').trim(),
+    full_name: String(p.full_name || p.name || '').trim(),
+    name: String(p.short_name || p.name || p.full_name || '').trim()
+  };
+}
+
 async function loadInitialData() {
   document.getElementById('loading-state').classList.remove('hidden');
   document.getElementById('view-tasting').classList.add('hidden');
@@ -104,7 +134,7 @@ async function loadInitialData() {
     state.submittedTesters = data.submittedTesters || [];
 
     initTastingStateFromActive();
-    loadEditorFromSession(state.activeSession);
+    startNewSessionEditor(false);
 
     document.getElementById('loading-state').classList.add('hidden');
     switchTab(state.currentTab);
@@ -210,7 +240,7 @@ function renderTastingView() {
 
   const pillsEl = document.getElementById('tasting-product-pills');
   pillsEl.innerHTML = (session.products || []).map(p => `
-    <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-xs font-medium">${escapeHtml(p.name)}</span>
+    <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-xs font-medium">${escapeHtml(getProductShortName(p))}</span>
   `).join('');
 
   renderTesterList();
@@ -237,20 +267,15 @@ function renderTesterList() {
       <button
         type="button"
         onclick="selectTester('${escapeAttr(t.name)}')"
-        class="tap-btn relative text-left p-3.5 rounded-xl border-2 transition-all ${
+        class="tap-btn relative text-center px-1.5 py-2.5 sm:p-3 rounded-xl border-2 transition-all flex flex-col items-center justify-center min-h-[58px] ${
           isSelected
-            ? 'border-tea-600 bg-tea-50 shadow-sm'
-            : 'border-cream-200 bg-white hover:border-tea-300'
+            ? 'border-tea-600 bg-tea-600 text-white shadow-sm'
+            : 'border-cream-200 bg-white hover:border-tea-300 text-gray-800'
         }"
       >
-        <div class="flex items-center justify-between gap-1">
-          <span class="font-bold text-base ${isSelected ? 'text-tea-800' : 'text-gray-800'} truncate">${escapeHtml(t.name)}</span>
-          ${isSelected ? '<span class="w-5 h-5 rounded-full bg-tea-600 text-white flex items-center justify-center text-xs shrink-0">✓</span>' : ''}
-        </div>
-        <div class="flex items-center justify-between mt-1">
-          <span class="text-xs text-gray-500 truncate">${escapeHtml(t.department || '')}</span>
-          ${isSubmitted ? '<span class="text-xs px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">ส่งแล้ว</span>' : ''}
-        </div>
+        ${isSubmitted ? `<span title="ส่งผลแล้ว" class="absolute top-1 right-1 w-2 h-2 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-emerald-500'}"></span>` : ''}
+        <span class="font-bold text-xs sm:text-sm leading-tight break-words w-full">${escapeHtml(t.name)}</span>
+        ${t.department ? `<span class="text-[10px] sm:text-xs mt-0.5 truncate w-full ${isSelected ? 'text-tea-100' : 'text-gray-400'}">${escapeHtml(t.department)}</span>` : ''}
       </button>
     `;
   }).join('');
@@ -335,7 +360,7 @@ function renderRankingWidget(c, products, productMap) {
         <div class="flex flex-wrap items-center gap-1.5 text-sm">
           ${order.map((pid, idx) => `
             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-tea-200 font-bold text-tea-800">
-              <span class="text-xs text-tea-500">${idx + 1}.</span>${escapeHtml(productMap[pid]?.name || pid)}
+              <span class="text-xs text-tea-500">${idx + 1}.</span>${escapeHtml(getProductShortName(productMap[pid]) || pid)}
             </span>
             ${idx < order.length - 1 ? '<span class="text-tea-400 font-bold">›</span>' : ''}
           `).join('')}
@@ -365,7 +390,7 @@ function renderRankingWidget(c, products, productMap) {
               : 'border-cream-300 bg-white hover:border-tea-400 text-gray-800'
         }"
       >
-        <span class="font-bold text-base truncate">${escapeHtml(p.name)}</span>
+        <span class="font-bold text-base truncate">${escapeHtml(getProductShortName(p))}</span>
         <span class="rank-badge ${isRanked ? 'bg-white text-tea-700' : 'bg-cream-100 text-gray-400'}">
           ${isRanked ? (rankIdx + 1) : '–'}
         </span>
@@ -416,8 +441,8 @@ function renderCompareWidget(c, products, productMap) {
   return `
     <div class="space-y-3">
       ${ans.comparisons.map((pair, pIdx) => {
-        const nameA = productMap[pair.a]?.name || pair.a;
-        const nameB = productMap[pair.b]?.name || pair.b;
+        const nameA = getProductShortName(productMap[pair.a]) || pair.a;
+        const nameB = getProductShortName(productMap[pair.b]) || pair.b;
         const w = pair.winner;
         return `
           <div class="p-3 rounded-xl bg-cream-50 border border-cream-200">
@@ -506,7 +531,7 @@ function renderRatingWidget(c, products) {
         return `
           <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200">
             <div class="flex items-center justify-between mb-2.5">
-              <span class="font-bold text-base text-gray-800">${escapeHtml(p.name)}</span>
+              <span class="font-bold text-base text-gray-800">${escapeHtml(getProductShortName(p))}</span>
               <span class="text-sm font-bold ${current ? 'text-amber-700' : 'text-gray-400'}">
                 ${current ? `${current} / ${maxScore}` : '-'}
               </span>
@@ -541,7 +566,7 @@ function renderJarWidget(c, products) {
         const cur = levels[p.id];
         return `
           <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <span class="font-bold text-base text-gray-800">${escapeHtml(p.name)}</span>
+            <span class="font-bold text-base text-gray-800">${escapeHtml(getProductShortName(p))}</span>
             <div class="grid grid-cols-3 gap-2 sm:w-80">
               ${opts.map(o => `
                 <button
@@ -588,7 +613,7 @@ function renderChoiceWidget(c, products) {
                 : 'border-cream-300 bg-white hover:border-rose-300 text-gray-800'
             }"
           >
-            <span class="truncate">${escapeHtml(p.name)}</span>
+            <span class="truncate">${escapeHtml(getProductShortName(p))}</span>
             <span class="text-lg">${isSel ? '♥' : '○'}</span>
           </button>
         `;
@@ -675,7 +700,7 @@ async function submitTastingForm() {
   }
 
   const products = state.activeSession.products || [];
-  const productMap = Object.fromEntries(products.map(p => [p.id, p.name]));
+  const productMap = Object.fromEntries(products.map(p => [p.id, getProductShortName(p)]));
   const jarLabels = { too_weak: 'อ่อนไป', just_right: 'พอดี', too_strong: 'เข้มไป' };
   const overallNote = (document.getElementById('overall-note')?.value || '').trim();
 
@@ -690,9 +715,9 @@ async function submitTastingForm() {
         return `${productMap[p.a] || p.a} vs ${productMap[p.b] || p.b} → ${wName}`;
       }).join(' | ');
     } else if (c.type === 'rating') {
-      summary = products.map(p => `${p.name}:${ans.scores[p.id]}`).join(', ');
+      summary = products.map(p => `${getProductShortName(p)}:${ans.scores[p.id]}`).join(', ');
     } else if (c.type === 'jar') {
-      summary = products.map(p => `${p.name}:${jarLabels[ans.levels[p.id]] || '-'}`).join(', ');
+      summary = products.map(p => `${getProductShortName(p)}:${jarLabels[ans.levels[p.id]] || '-'}`).join(', ');
     } else if (c.type === 'choice') {
       summary = ans.selected.map(pid => productMap[pid] || pid).join(', ');
     }
@@ -753,7 +778,7 @@ function loadEditorFromSession(session) {
     return;
   }
   state.editingSessionId = session.session_id;
-  state.editorProducts = JSON.parse(JSON.stringify(session.products || []));
+  state.editorProducts = (session.products || []).map(p => normalizeProductForEditor(p));
   state.editorCriteria = JSON.parse(JSON.stringify(session.criteria || []));
 
   const nameEl = document.getElementById('set-test-name');
@@ -761,7 +786,7 @@ function loadEditorFromSession(session) {
   const titleEl = document.getElementById('editor-mode-title');
   if (nameEl) nameEl.value = session.test_name || '';
   if (dateEl) dateEl.value = session.test_date || getTodayStr();
-  if (titleEl) titleEl.textContent = 'แก้ไขการตั้งค่ารอบการเทสชา';
+  if (titleEl) titleEl.textContent = 'แก้ไขรอบเทส';
 }
 
 function startNewSessionEditor(renderNow = true) {
@@ -792,21 +817,37 @@ function renderSettingsView() {
 }
 
 function addProductsFromInput() {
-  const input = document.getElementById('new-product-input');
-  const raw = (input.value || '').trim();
-  if (!raw) return;
+  const shortEl = document.getElementById('new-product-short');
+  const fullEl = document.getElementById('new-product-full');
+  const shortVal = (shortEl?.value || '').trim();
+  const fullVal = (fullEl?.value || '').trim();
 
-  const parts = raw.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
-  parts.forEach((name, idx) => {
-    state.editorProducts.push({
-      id: 'p' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 99),
-      name
-    });
+  if (!shortVal && !fullVal) return;
+
+  state.editorProducts.push({
+    id: 'p' + Date.now() + '_' + Math.floor(Math.random() * 999),
+    short_name: shortVal,
+    full_name: fullVal || shortVal,
+    name: shortVal || fullVal
   });
 
-  input.value = '';
+  if (shortEl) shortEl.value = '';
+  if (fullEl) fullEl.value = '';
+  if (shortEl) shortEl.focus();
   renderEditorProducts();
   renderEditorCriteria(); // อัปเดต dropdown คู่เปรียบเทียบ
+}
+
+function updateEditorProductField(id, field, value) {
+  const prod = state.editorProducts.find(p => p.id === id);
+  if (!prod) return;
+  prod[field] = value;
+  prod.name = (prod.short_name || '').trim() || (prod.full_name || '').trim() || prod.name;
+  // อัปเดต dropdown คู่เปรียบเทียบเมื่อเปลี่ยนชื่อเรียกสั้น
+  if (field === 'short_name' || field === 'full_name') {
+    const hasCompare = state.editorCriteria.some(c => c.type === 'compare');
+    if (hasCompare) renderEditorCriteria();
+  }
 }
 
 function removeEditorProduct(id) {
@@ -818,15 +859,34 @@ function removeEditorProduct(id) {
 function renderEditorProducts() {
   const container = document.getElementById('settings-products-list');
   if (state.editorProducts.length === 0) {
-    container.innerHTML = `<span class="text-sm text-gray-400">ยังไม่มีสินค้า</span>`;
+    container.innerHTML = `<span class="text-sm text-gray-400 block text-center py-1">ยังไม่มีสินค้า</span>`;
     return;
   }
 
   container.innerHTML = state.editorProducts.map((p, idx) => `
-    <span class="inline-flex items-center gap-1.5 pl-3.5 pr-2 py-2 rounded-xl bg-white border border-tea-200 text-base font-bold text-tea-800 shadow-2xs">
-      <span>${escapeHtml(p.name)}</span>
-      <button type="button" onclick="removeEditorProduct('${p.id}')" class="w-6 h-6 rounded-full hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center text-sm">✕</button>
-    </span>
+    <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-tea-200 shadow-2xs">
+      <div class="col-span-4 sm:col-span-3">
+        <input
+          type="text"
+          value="${escapeAttr(p.short_name || '')}"
+          placeholder="ชื่อเรียกสั้น"
+          oninput="updateEditorProductField('${p.id}', 'short_name', this.value)"
+          class="w-full rounded-lg border border-tea-300 bg-tea-50/50 px-2.5 py-2 text-sm sm:text-base font-bold text-tea-800 focus:outline-none focus:border-tea-600 focus:bg-white"
+        />
+      </div>
+      <div class="col-span-7 sm:col-span-8">
+        <input
+          type="text"
+          value="${escapeAttr(p.full_name || '')}"
+          placeholder="ชื่อเต็มสินค้า"
+          oninput="updateEditorProductField('${p.id}', 'full_name', this.value)"
+          class="w-full rounded-lg border border-cream-300 bg-cream-50 px-2.5 py-2 text-sm sm:text-base text-gray-800 focus:outline-none focus:border-tea-500 focus:bg-white"
+        />
+      </div>
+      <div class="col-span-1 flex justify-end">
+        <button type="button" onclick="removeEditorProduct('${p.id}')" aria-label="ลบสินค้า" class="w-8 h-8 rounded-lg hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center text-base">✕</button>
+      </div>
+    </div>
   `).join('');
 }
 
@@ -933,7 +993,7 @@ function renderEditorCriteria() {
 
   const productOptions = (selectedId) =>
     state.editorProducts.map(p =>
-      `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+      `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(getProductShortName(p))}</option>`
     ).join('');
 
   container.innerHTML = state.editorCriteria.map((c, idx) => {
@@ -1076,27 +1136,47 @@ async function saveCurrentSession() {
   lucide.createIcons();
 
   try {
+    const cleanProducts = state.editorProducts
+      .map(p => {
+        const shortName = String(p.short_name || '').trim();
+        const fullName = String(p.full_name || '').trim();
+        const displayName = shortName || fullName;
+        return {
+          id: p.id,
+          name: displayName,
+          short_name: shortName,
+          full_name: fullName || shortName
+        };
+      })
+      .filter(p => p.name);
+
+    if (cleanProducts.length < 2) {
+      showToast('กรุณาเพิ่มรายการสินค้าอย่างน้อย 2 รายการ', 'error');
+      return;
+    }
+
     const payload = {
       session_id: state.editingSessionId,
       test_name: testName,
       test_date: testDate,
       status: makeActive ? 'active' : 'inactive',
-      products: state.editorProducts,
+      products: cleanProducts,
       criteria: state.editorCriteria
     };
 
-    const res = await TeaAPI.saveSession(payload);
-    state.editingSessionId = res.session_id;
+    await TeaAPI.saveSession(payload);
     showToast('บันทึกการตั้งค่ารอบเทสเรียบร้อย!', 'success');
-    await loadInitialData();
+    await loadInitialData(); // จะล้างฟอร์มหน้าตั้งค่าเป็นค่าว่างอัตโนมัติ
     if (makeActive) {
       switchTab('tasting');
+    } else {
+      renderSettingsView();
     }
   } catch (err) {
     showToast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>บันทึกการตั้งค่ารอบเทส</span>';
+    btn.innerHTML = '<i data-lucide="save" class="w-5 h-5"></i><span>บันทึกการตั้งค่า</span>';
     lucide.createIcons();
   }
 }
