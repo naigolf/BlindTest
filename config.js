@@ -12,7 +12,7 @@
  */
 window.APP_CONFIG = {
   // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxx/exec'
-  GAS_API_URL: '',
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycby0WVqZzTkrJPRMZw9K6P0QHS5d5_GrkLThqfgWwKQm-P4WYTOgD65kHekcIUfWytslpQ/exec',
   APP_NAME: 'Tea Sensory Lab',
   APP_SUBTITLE: 'ระบบเก็บผลทดสอบชาและวิเคราะห์ข้อมูล'
 };
