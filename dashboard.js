@@ -11,7 +11,20 @@ let dashState = {
 };
 let chartInstances = [];
 let criteriaChartMap = {}; // idx -> Chart instance
-let criteriaViewModes = {}; // criteriaId -> 'bar' | 'hbar' | 'table' | 'line' | 'stacked'
+let criteriaViewModes = {}; // criteriaId -> 'bar' | 'hbar' | 'table' | 'line' | 'doughnut' | 'stacked'
+let productColorMap = {}; // productId -> hex color
+
+function buildProductColorMap(products) {
+  const map = {};
+  (products || []).forEach((p, idx) => {
+    map[p.id] = PALETTE[idx % PALETTE.length];
+  });
+  return map;
+}
+
+function getProductColor(productId) {
+  return productColorMap[productId] || PALETTE[0];
+}
 
 function getProductShortName(p) {
   if (!p) return '';
@@ -330,6 +343,7 @@ function computeAnalytics(session, responses) {
 function renderDashboard() {
   destroyAllCharts();
   const session = dashState.activeSession;
+  productColorMap = buildProductColorMap(session.products || []);
   const analytics = computeAnalytics(session, dashState.responses);
 
   // Header & Mode Badge
@@ -363,10 +377,10 @@ function renderDashboard() {
   // Product Legend Block (ชื่อเรียกสั้นๆ + ชื่อเต็ม)
   const legendGrid = document.getElementById('product-legend-grid');
   if (legendGrid) {
-    legendGrid.innerHTML = (session.products || []).map((p, idx) => {
+    legendGrid.innerHTML = (session.products || []).map(p => {
       const shortName = getProductShortName(p);
       const fullName = getProductFullName(p);
-      const color = PALETTE[idx % PALETTE.length];
+      const color = getProductColor(p.id);
       return `
         <div class="flex items-center gap-3 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
           <span class="px-2.5 py-1 rounded-lg text-white text-sm font-bold shrink-0" style="background:${color}">
@@ -386,17 +400,21 @@ function renderDashboard() {
   tbody.innerHTML = analytics.leaderboard.map((item, idx) => {
     const shortName = getProductShortName(item.product);
     const fullName = getProductFullName(item.product);
+    const color = getProductColor(item.product.id);
     return `
       <tr class="hover:bg-cream-50">
         <td class="py-3 px-2 text-center font-bold text-base">${medals[idx] || (idx + 1)}</td>
         <td class="py-3 px-2">
-          <div class="font-bold text-gray-800">${escapeHtml(shortName)}</div>
-          ${fullName && fullName !== shortName ? `<div class="text-xs text-gray-400">${escapeHtml(fullName)}</div>` : ''}
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
+            <span class="font-bold text-gray-800">${escapeHtml(shortName)}</span>
+          </div>
+          ${fullName && fullName !== shortName ? `<div class="text-xs text-gray-400 pl-5">${escapeHtml(fullName)}</div>` : ''}
         </td>
         <td class="py-3 px-2">
           <div class="flex items-center gap-2">
             <div class="flex-1 h-2.5 rounded-full bg-cream-200 overflow-hidden max-w-[140px]">
-              <div class="h-full rounded-full ${idx === 0 ? 'bg-amber-500' : 'bg-tea-600'}" style="width:${Math.min(item.overallScore, 100).toFixed(1)}%"></div>
+              <div class="h-full rounded-full" style="width:${Math.min(item.overallScore, 100).toFixed(1)}%;background:${color}"></div>
             </div>
             <span class="font-bold text-tea-800 w-10 text-right">${item.overallScore.toFixed(1)}</span>
           </div>
@@ -417,7 +435,7 @@ function renderDashboard() {
       datasets: [{
         label: 'คะแนนรวม (เต็ม 100)',
         data: analytics.leaderboard.map(i => Number(i.overallScore.toFixed(1))),
-        backgroundColor: analytics.leaderboard.map((_, i) => i === 0 ? '#D97706' : '#2D5A3D'),
+        backgroundColor: analytics.leaderboard.map(i => getProductColor(i.product.id)),
         borderRadius: 8,
         maxBarThickness: 44
       }]
@@ -460,6 +478,7 @@ function getChartModeOptions(criteriaType) {
   return [
     { value: 'bar', label: 'กราฟแท่งแนวตั้ง' },
     { value: 'hbar', label: 'กราฟแท่งแนวนอน' },
+    { value: 'doughnut', label: 'กราฟวงกลม' },
     { value: 'table', label: 'ตารางเรียงลำดับ' },
     { value: 'line', label: 'กราฟเส้น' }
   ];
@@ -500,9 +519,15 @@ function renderCriteriaBreakdown(session, analytics) {
             <tbody class="divide-y divide-cream-100">
               ${sorted.map(p => {
                 const s = cs.details[p.id];
+                const color = getProductColor(p.id);
                 return `
                   <tr>
-                    <td class="py-1.5 font-semibold text-gray-800">${escapeHtml(getProductShortName(p))}</td>
+                    <td class="py-1.5 font-semibold text-gray-800">
+                      <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                        <span>${escapeHtml(getProductShortName(p))}</span>
+                      </span>
+                    </td>
                     <td class="py-1.5 text-center">${s.avgRank ? s.avgRank.toFixed(2) : '-'}</td>
                     <td class="py-1.5 text-center font-bold text-amber-600">${s.firstPlaceCount} ครั้ง</td>
                     <td class="py-1.5 text-right font-bold text-tea-700">${s.totalPoints}</td>
@@ -521,18 +546,26 @@ function renderCriteriaBreakdown(session, analytics) {
           ${pairs.map(pr => {
             const nameA = getProductShortName(productMap[pr.a]) || pr.a;
             const nameB = getProductShortName(productMap[pr.b]) || pr.b;
+            const colorA = getProductColor(pr.a);
+            const colorB = getProductColor(pr.b);
             const pctA = pr.total > 0 ? Math.round((pr.aWins / pr.total) * 100) : 0;
             const pctB = pr.total > 0 ? Math.round((pr.bWins / pr.total) * 100) : 0;
             return `
               <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 text-xs sm:text-sm">
-                <div class="flex justify-between font-bold mb-1">
-                  <span class="${pr.aWins >= pr.bWins ? 'text-tea-700' : 'text-gray-500'}">${escapeHtml(nameA)} (${pr.aWins} โหวต · ${pctA}%)</span>
-                  <span class="${pr.bWins >= pr.aWins ? 'text-tea-700' : 'text-gray-500'}">${escapeHtml(nameB)} (${pr.bWins} โหวต · ${pctB}%)</span>
+                <div class="flex justify-between font-bold mb-1 gap-2">
+                  <span class="inline-flex items-center gap-1.5 ${pr.aWins >= pr.bWins ? 'text-gray-900' : 'text-gray-500'}">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colorA}"></span>
+                    ${escapeHtml(nameA)} (${pr.aWins} โหวต · ${pctA}%)
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 ${pr.bWins >= pr.aWins ? 'text-gray-900' : 'text-gray-500'}">
+                    ${escapeHtml(nameB)} (${pr.bWins} โหวต · ${pctB}%)
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colorB}"></span>
+                  </span>
                 </div>
-                <div class="h-2 rounded-full bg-cream-200 overflow-hidden flex">
-                  <div class="bg-tea-600 h-full" style="width:${pctA}%"></div>
-                  <div class="bg-amber-400 h-full" style="width:${100 - pctA - pctB}%"></div>
-                  <div class="bg-sky-500 h-full" style="width:${pctB}%"></div>
+                <div class="h-2.5 rounded-full bg-cream-200 overflow-hidden flex">
+                  <div class="h-full" style="width:${pctA}%;background:${colorA}"></div>
+                  <div class="bg-gray-300 h-full" style="width:${100 - pctA - pctB}%"></div>
+                  <div class="h-full" style="width:${pctB}%;background:${colorB}"></div>
                 </div>
               </div>
             `;
@@ -545,10 +578,14 @@ function renderCriteriaBreakdown(session, analytics) {
         <div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
           ${sorted.map(p => {
             const s = cs.details.byProduct[p.id];
+            const color = getProductColor(p.id);
             return `
               <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 text-xs">
-                <div class="font-bold text-gray-800 truncate">${escapeHtml(getProductShortName(p))}</div>
-                <div class="text-amber-600 font-bold text-sm mt-0.5">${s.avg.toFixed(2)} <span class="text-[11px] text-gray-400 font-normal">/ ${cs.details.maxScore}</span></div>
+                <div class="font-bold text-gray-800 truncate flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                  <span class="truncate">${escapeHtml(getProductShortName(p))}</span>
+                </div>
+                <div class="font-bold text-sm mt-0.5" style="color:${color}">${s.avg.toFixed(2)} <span class="text-[11px] text-gray-400 font-normal">/ ${cs.details.maxScore}</span></div>
                 <div class="text-[11px] text-gray-400">ต่ำสุด ${s.min ?? '-'} · สูงสุด ${s.max ?? '-'}</div>
               </div>
             `;
@@ -657,16 +694,17 @@ function renderSingleCriteriaViz(idx, cs, products) {
   }
 
   // Ranking / Compare / Rating / Choice
-  let items = products.map((p, i) => {
+  let items = products.map(p => {
     let val = 0;
     if (c.type === 'ranking') val = cs.details[p.id].totalPoints;
     else if (c.type === 'compare') val = Number(cs.details.byProduct[p.id].winRate.toFixed(1));
     else if (c.type === 'rating') val = Number(cs.details.byProduct[p.id].avg.toFixed(2));
     else if (c.type === 'choice') val = cs.details.byProduct[p.id].votes;
     return {
+      id: p.id,
       label: getProductShortName(p),
       value: val,
-      color: PALETTE[i % PALETTE.length]
+      color: getProductColor(p.id)
     };
   });
 
@@ -680,6 +718,30 @@ function renderSingleCriteriaViz(idx, cs, products) {
   else if (c.type === 'rating') { datasetLabel = `คะแนนเฉลี่ย (เต็ม ${cs.details.maxScore})`; yMax = cs.details.maxScore; }
   else if (c.type === 'choice') datasetLabel = 'จำนวนโหวต';
 
+  if (mode === 'doughnut') {
+    criteriaChartMap[idx] = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: items.map(i => i.label),
+        datasets: [{
+          label: datasetLabel,
+          data: items.map(i => i.value),
+          backgroundColor: items.map(i => i.color),
+          borderWidth: 2,
+          borderColor: '#FFFFFF'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 12, font: { size: 12 } } }
+        }
+      }
+    });
+    return;
+  }
+
   const isHorizontal = mode === 'hbar';
   const chartType = mode === 'line' ? 'line' : 'bar';
 
@@ -690,9 +752,13 @@ function renderSingleCriteriaViz(idx, cs, products) {
       datasets: [{
         label: datasetLabel,
         data: items.map(i => i.value),
-        backgroundColor: chartType === 'line' ? 'rgba(45,90,61,0.15)' : items.map(i => i.color),
+        backgroundColor: chartType === 'line' ? 'rgba(45,90,61,0.12)' : items.map(i => i.color),
         borderColor: chartType === 'line' ? '#2D5A3D' : undefined,
-        borderWidth: chartType === 'line' ? 3 : 0,
+        pointBackgroundColor: chartType === 'line' ? items.map(i => i.color) : undefined,
+        pointBorderColor: chartType === 'line' ? '#FFFFFF' : undefined,
+        pointBorderWidth: chartType === 'line' ? 2 : 0,
+        pointRadius: chartType === 'line' ? 6 : 0,
+        borderWidth: chartType === 'line' ? 2.5 : 0,
         fill: chartType === 'line',
         tension: 0.3,
         borderRadius: chartType === 'bar' ? 6 : 0,
@@ -733,11 +799,17 @@ function buildCriteriaRankedTableHtml(cs, products) {
           <tbody class="divide-y divide-cream-100">
             ${sorted.map((p, i) => {
               const s = cs.details[p.id];
+              const color = getProductColor(p.id);
               const pct = (n) => s.total > 0 ? Math.round((n / s.total) * 100) : 0;
               return `
                 <tr>
                   <td class="py-2 text-center font-bold">${medals[i] || (i + 1)}</td>
-                  <td class="py-2 font-bold text-gray-800">${escapeHtml(getProductShortName(p))}</td>
+                  <td class="py-2 font-bold text-gray-800">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                      <span>${escapeHtml(getProductShortName(p))}</span>
+                    </span>
+                  </td>
                   <td class="py-2 text-center">${pct(s.too_weak)}%</td>
                   <td class="py-2 text-center font-bold text-emerald-700">${pct(s.just_right)}%</td>
                   <td class="py-2 text-center">${pct(s.too_strong)}%</td>
@@ -787,18 +859,26 @@ function buildCriteriaRankedTableHtml(cs, products) {
           </tr>
         </thead>
         <tbody class="divide-y divide-cream-100">
-          ${rows.map((r, i) => `
-            <tr>
-              <td class="py-2.5 text-center font-bold">${medals[i] || (i + 1)}</td>
-              <td class="py-2.5 font-bold text-gray-800">${escapeHtml(getProductShortName(r.product))}</td>
-              <td class="py-2.5 w-32">
-                <div class="h-2.5 rounded-full bg-cream-200 overflow-hidden">
-                  <div class="h-full rounded-full ${i === 0 ? 'bg-amber-500' : 'bg-tea-600'}" style="width:${r.pct.toFixed(1)}%"></div>
-                </div>
-              </td>
-              <td class="py-2.5 text-right font-bold text-tea-800 whitespace-nowrap">${escapeHtml(r.display)}</td>
-            </tr>
-          `).join('')}
+          ${rows.map((r, i) => {
+            const color = getProductColor(r.product.id);
+            return `
+              <tr>
+                <td class="py-2.5 text-center font-bold">${medals[i] || (i + 1)}</td>
+                <td class="py-2.5 font-bold text-gray-800">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                    <span>${escapeHtml(getProductShortName(r.product))}</span>
+                  </span>
+                </td>
+                <td class="py-2.5 w-32">
+                  <div class="h-2.5 rounded-full bg-cream-200 overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${r.pct.toFixed(1)}%;background:${color}"></div>
+                  </div>
+                </td>
+                <td class="py-2.5 text-right font-bold text-tea-800 whitespace-nowrap">${escapeHtml(r.display)}</td>
+              </tr>
+            `;
+          }).join('')}
         </tbody>
       </table>
     </div>
