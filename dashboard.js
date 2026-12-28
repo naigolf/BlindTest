@@ -3,12 +3,14 @@
  */
 
 let currentSessionId = '';
+let expandedProjects = new Set();
 let dashState = {
   sessions: [],
   activeSession: null,
   testers: [],
   responses: []
 };
+const DEFAULT_PROJECT_LABEL = 'ทั่วไป (ยังไม่ระบุ Project)';
 let chartInstances = [];
 let criteriaChartMap = {}; // idx -> Chart instance
 let criteriaViewModes = {}; // criteriaId -> 'bar' | 'hbar' | 'table' | 'line' | 'doughnut' | 'stacked'
@@ -45,69 +47,271 @@ document.addEventListener('DOMContentLoaded', () => {
   updateBackLink();
   const params = new URLSearchParams(window.location.search);
   const initialSession = params.get('session') || '';
-  loadDashboardData(initialSession);
+  initDashboard(initialSession);
 });
 
 function updateBackLink() {
   const apiUrl = TeaAPI.getApiUrl();
   const href = apiUrl ? `index.html?api=${encodeURIComponent(apiUrl)}` : 'index.html';
   const linkMobile = document.getElementById('back-to-form-link');
-  const linkDesktop = document.getElementById('back-to-form-link-desktop');
   if (linkMobile) linkMobile.href = href;
-  if (linkDesktop) linkDesktop.href = href;
 }
 
-async function loadDashboardData(sessionId = '') {
-  document.getElementById('dash-loading').classList.remove('hidden');
-  document.getElementById('dash-content').classList.add('hidden');
-  document.getElementById('dash-empty').classList.add('hidden');
+async function initDashboard(initialSessionId = '') {
+  const treeLoading = document.getElementById('project-tree-loading');
+  const treeList = document.getElementById('project-tree-list');
+  if (treeLoading) treeLoading.classList.remove('hidden');
+  if (treeList) treeList.classList.add('hidden');
+
+  try {
+    const data = await TeaAPI.getDashboard(initialSessionId || '');
+    dashState.sessions = data.sessions || [];
+    dashState.testers = data.testers || [];
+
+    populateMonthFilter();
+    if (treeLoading) treeLoading.classList.add('hidden');
+    if (treeList) treeList.classList.remove('hidden');
+
+    if (initialSessionId && dashState.sessions.some(s => s.session_id === initialSessionId)) {
+      const target = dashState.sessions.find(s => s.session_id === initialSessionId);
+      const projKey = getProjectGroupName(target);
+      expandedProjects.add(projKey);
+      currentSessionId = initialSessionId;
+      dashState.activeSession = data.activeSession || target;
+      dashState.responses = data.responses || [];
+      renderProjectTree();
+      showDetailViewOnMobile();
+      renderSelectedSessionState();
+    } else {
+      currentSessionId = '';
+      dashState.activeSession = null;
+      dashState.responses = [];
+      renderProjectTree();
+      showSelectPrompt();
+    }
+    lucide.createIcons();
+  } catch (err) {
+    if (treeLoading) {
+      treeLoading.innerHTML = `
+        <div class="p-4 text-center">
+          <p class="text-red-600 font-bold text-sm mb-2">โหลดข้อมูลไม่สำเร็จ</p>
+          <p class="text-xs text-gray-500 mb-3">${escapeHtml(err.message)}</p>
+          <button onclick="initDashboard()" class="px-4 py-2 rounded-xl bg-tea-600 text-white text-sm font-semibold">ลองใหม่</button>
+        </div>
+      `;
+    }
+  }
+}
+
+async function refreshCurrentView() {
+  if (currentSessionId) {
+    await selectSession(currentSessionId);
+  } else {
+    await initDashboard('');
+  }
+}
+
+function getProjectGroupName(session) {
+  return (session && session.project_name && String(session.project_name).trim()) || DEFAULT_PROJECT_LABEL;
+}
+
+function populateMonthFilter() {
+  const sel = document.getElementById('filter-month');
+  if (!sel) return;
+  const currentVal = sel.value;
+  const monthSet = new Set();
+  dashState.sessions.forEach(s => {
+    const d = String(s.test_date || '');
+    if (/^\d{4}-\d{2}/.test(d)) {
+      monthSet.add(d.slice(0, 7));
+    }
+  });
+  const months = Array.from(monthSet).sort().reverse();
+  const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  sel.innerHTML = `<option value="">ทุกเดือน</option>` + months.map(ym => {
+    const [y, m] = ym.split('-');
+    const label = `${thaiMonths[Number(m) - 1] || m} ${Number(y) + 543}`;
+    return `<option value="${ym}" ${ym === currentVal ? 'selected' : ''}>${label}</option>`;
+  }).join('');
+}
+
+function renderProjectTree() {
+  const listEl = document.getElementById('project-tree-list');
+  const countBadge = document.getElementById('sidebar-count-badge');
+  if (!listEl) return;
+
+  const query = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+  const monthFilter = document.getElementById('filter-month')?.value || '';
+
+  const filtered = dashState.sessions.filter(s => {
+    if (monthFilter && !String(s.test_date || '').startsWith(monthFilter)) return false;
+    if (query) {
+      const pName = getProjectGroupName(s).toLowerCase();
+      const tName = String(s.test_name || '').toLowerCase();
+      if (!pName.includes(query) && !tName.includes(query)) return false;
+    }
+    return true;
+  });
+
+  // จัดกลุ่มตาม Project หลัก
+  const groupsMap = new Map();
+  filtered.forEach(s => {
+    const pName = getProjectGroupName(s);
+    if (!groupsMap.has(pName)) groupsMap.set(pName, []);
+    groupsMap.get(pName).push(s);
+  });
+
+  const groups = Array.from(groupsMap.entries());
+  if (countBadge) countBadge.textContent = `${groups.length} Project · ${filtered.length} รอบ`;
+
+  if (groups.length === 0) {
+    listEl.innerHTML = `<div class="py-8 text-center text-sm text-gray-400">ไม่พบ Project หรือรอบการเทสที่ตรงกับตัวกรอง</div>`;
+    return;
+  }
+
+  listEl.innerHTML = groups.map(([projName, items]) => {
+    // ถ้ากำลังพิมพ์ค้นหา ให้ขยายอัตโนมัติเพื่อให้เห็นชื่อการเทสทันที
+    const isExpanded = Boolean(query) || expandedProjects.has(projName);
+    const hasActiveSelected = items.some(s => s.session_id === currentSessionId);
+
+    return `
+      <div class="rounded-xl border ${hasActiveSelected ? 'border-tea-500 bg-tea-50/30' : 'border-cream-200 bg-cream-50/60'} overflow-hidden">
+        <button
+          type="button"
+          onclick="toggleProjectGroup('${escapeAttr(projName)}')"
+          class="tap-btn w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left hover:bg-tea-50/70 transition-colors"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="${isExpanded ? 'folder-open' : 'folder'}" class="w-4 h-4 text-tea-600 shrink-0"></i>
+            <span class="font-bold text-sm sm:text-base text-tea-900 truncate">${escapeHtml(projName)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs px-2 py-0.5 rounded-full bg-white border border-cream-300 text-gray-600 font-semibold">${items.length}</span>
+            <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-gray-400"></i>
+          </div>
+        </button>
+
+        ${isExpanded ? `
+          <div class="border-t border-cream-200 bg-white divide-y divide-cream-100">
+            ${items.map(s => {
+              const isSelected = s.session_id === currentSessionId;
+              return `
+                <button
+                  type="button"
+                  onclick="selectSession('${escapeAttr(s.session_id)}')"
+                  class="tap-btn w-full px-4 py-3 text-left transition-colors flex items-center justify-between gap-2 ${
+                    isSelected
+                      ? 'bg-tea-600 text-white'
+                      : 'hover:bg-cream-50 text-gray-800'
+                  }"
+                >
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm truncate">${escapeHtml(s.test_name)}</div>
+                    <div class="text-xs mt-0.5 ${isSelected ? 'text-tea-100' : 'text-gray-400'}">
+                      ${formatThaiDate(s.test_date)} · ${(s.products || []).length} สินค้า
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-gray-300'}"></i>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  lucide.createIcons();
+}
+
+function toggleProjectGroup(projName) {
+  if (expandedProjects.has(projName)) {
+    expandedProjects.delete(projName);
+  } else {
+    expandedProjects.add(projName);
+  }
+  renderProjectTree();
+}
+
+function showMobileProjectList() {
+  const sidebar = document.getElementById('project-sidebar');
+  const detail = document.getElementById('detail-panel');
+  if (sidebar) sidebar.classList.remove('hidden');
+  if (detail) {
+    detail.classList.add('hidden');
+    detail.classList.add('lg:block');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showDetailViewOnMobile() {
+  const sidebar = document.getElementById('project-sidebar');
+  const detail = document.getElementById('detail-panel');
+  if (sidebar) {
+    sidebar.classList.add('hidden');
+    sidebar.classList.add('lg:block');
+  }
+  if (detail) detail.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showSelectPrompt() {
+  document.getElementById('dash-select-prompt')?.classList.remove('hidden');
+  document.getElementById('dash-loading')?.classList.add('hidden');
+  document.getElementById('dash-content')?.classList.add('hidden');
+  document.getElementById('dash-empty')?.classList.add('hidden');
+  document.getElementById('btn-export-csv')?.classList.add('hidden');
+  document.getElementById('btn-print')?.classList.add('hidden');
+}
+
+async function selectSession(sessionId) {
+  currentSessionId = sessionId;
+  renderProjectTree();
+  showDetailViewOnMobile();
+
+  document.getElementById('dash-select-prompt')?.classList.add('hidden');
+  document.getElementById('dash-loading')?.classList.remove('hidden');
+  document.getElementById('dash-content')?.classList.add('hidden');
+  document.getElementById('dash-empty')?.classList.add('hidden');
 
   try {
     const data = await TeaAPI.getDashboard(sessionId);
-    dashState.sessions = data.sessions || [];
+    dashState.sessions = data.sessions || dashState.sessions;
     dashState.activeSession = data.activeSession || null;
-    dashState.testers = data.testers || [];
+    dashState.testers = data.testers || dashState.testers;
     dashState.responses = data.responses || [];
-    currentSessionId = dashState.activeSession ? dashState.activeSession.session_id : '';
-
-    populateSessionSelector();
-    document.getElementById('dash-loading').classList.add('hidden');
-
-    if (!dashState.activeSession || dashState.responses.length === 0) {
-      document.getElementById('dash-empty').classList.remove('hidden');
-      lucide.createIcons();
-      return;
-    }
-
-    document.getElementById('dash-content').classList.remove('hidden');
-    renderDashboard();
-    lucide.createIcons();
+    renderSelectedSessionState();
   } catch (err) {
     document.getElementById('dash-loading').innerHTML = `
       <div class="max-w-md mx-auto bg-white rounded-2xl border border-red-200 p-6">
-        <p class="text-red-600 font-bold mb-1">โหลดข้อมูล Dashboard ไม่สำเร็จ</p>
+        <p class="text-red-600 font-bold mb-1">โหลดข้อมูลไม่สำเร็จ</p>
         <p class="text-xs text-gray-500 mb-4">${escapeHtml(err.message)}</p>
-        <button onclick="loadDashboardData()" class="px-4 py-2 rounded-xl bg-tea-600 text-white text-sm font-semibold">ลองใหม่</button>
+        <button onclick="selectSession('${escapeAttr(sessionId)}')" class="px-4 py-2 rounded-xl bg-tea-600 text-white text-sm font-semibold">ลองใหม่</button>
       </div>
     `;
   }
 }
 
-function populateSessionSelector() {
-  const sel = document.getElementById('session-selector');
-  if (!dashState.sessions.length) {
-    sel.innerHTML = `<option value="" class="text-gray-800">ไม่มีรอบการเทส</option>`;
+function renderSelectedSessionState() {
+  document.getElementById('dash-loading')?.classList.add('hidden');
+
+  if (!dashState.activeSession || dashState.responses.length === 0) {
+    document.getElementById('dash-empty')?.classList.remove('hidden');
+    const titleEl = document.getElementById('dash-empty-title');
+    if (titleEl && dashState.activeSession) {
+      titleEl.textContent = `"${dashState.activeSession.test_name}" ยังไม่มีข้อมูลผลเทส`;
+    }
+    document.getElementById('btn-export-csv')?.classList.add('hidden');
+    document.getElementById('btn-print')?.classList.add('hidden');
+    lucide.createIcons();
     return;
   }
-  sel.innerHTML = dashState.sessions.map(s => `
-    <option value="${s.session_id}" ${s.session_id === currentSessionId ? 'selected' : ''} class="text-gray-800">
-      ${escapeHtml(s.test_name)} (${formatThaiDate(s.test_date)})
-    </option>
-  `).join('');
-}
 
-function onSessionChange(sessionId) {
-  loadDashboardData(sessionId);
+  document.getElementById('dash-content')?.classList.remove('hidden');
+  document.getElementById('btn-export-csv')?.classList.remove('hidden');
+  document.getElementById('btn-print')?.classList.remove('hidden');
+  renderDashboard();
+  lucide.createIcons();
 }
 
 function destroyAllCharts() {
@@ -348,6 +552,15 @@ function renderDashboard() {
 
   // Header & Mode Badge
   document.getElementById('dash-session-title').textContent = session.test_name;
+  const projBadge = document.getElementById('dash-project-badge');
+  if (projBadge) {
+    if (session.project_name) {
+      projBadge.textContent = session.project_name;
+      projBadge.classList.remove('hidden');
+    } else {
+      projBadge.classList.add('hidden');
+    }
+  }
   document.getElementById('dash-session-meta').textContent =
     `วันที่ทดสอบ: ${formatThaiDate(session.test_date)} · จำนวนการส่งผลทั้งหมด ${analytics.submissions.length} ครั้ง`;
   document.getElementById('dash-last-updated').textContent =
@@ -374,21 +587,33 @@ function renderDashboard() {
   document.getElementById('kpi-winner-score').textContent =
     winner ? `คะแนนรวม ${winner.overallScore.toFixed(1)} / 100` : '-';
 
-  // Product Legend Block (ชื่อเรียกสั้นๆ + ชื่อเต็ม)
+  // Product Legend Block (รูปภาพ + ชื่อเรียกสั้นๆ + ชื่อเต็ม)
   const legendGrid = document.getElementById('product-legend-grid');
   if (legendGrid) {
     legendGrid.innerHTML = (session.products || []).map(p => {
       const shortName = getProductShortName(p);
       const fullName = getProductFullName(p);
       const color = getProductColor(p.id);
+      const imgUrl = p.image_url || '';
       return `
         <div class="flex items-center gap-3 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
-          <span class="px-2.5 py-1 rounded-lg text-white text-sm font-bold shrink-0" style="background:${color}">
-            ${escapeHtml(shortName)}
-          </span>
-          <span class="text-sm font-medium text-gray-800 break-words leading-snug">
-            ${escapeHtml(fullName || shortName)}
-          </span>
+          ${imgUrl ? `
+            <img
+              src="${escapeAttr(imgUrl)}"
+              alt="${escapeAttr(shortName)}"
+              onclick="openDashImageModal('${escapeAttr(imgUrl)}', '${escapeAttr(shortName + (fullName && fullName !== shortName ? ' — ' + fullName : ''))}')"
+              class="w-14 h-14 rounded-xl object-cover shrink-0 border-2 cursor-pointer hover:opacity-90 transition-opacity"
+              style="border-color:${color}"
+            />
+          ` : ''}
+          <div class="min-w-0 flex-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-lg text-white text-sm font-bold mb-1" style="background:${color}">
+              ${escapeHtml(shortName)}
+            </span>
+            <div class="text-sm font-medium text-gray-800 break-words leading-snug">
+              ${escapeHtml(fullName || shortName)}
+            </div>
+          </div>
         </div>
       `;
     }).join('');
@@ -401,15 +626,26 @@ function renderDashboard() {
     const shortName = getProductShortName(item.product);
     const fullName = getProductFullName(item.product);
     const color = getProductColor(item.product.id);
+    const imgUrl = item.product.image_url || '';
     return `
       <tr class="hover:bg-cream-50">
         <td class="py-3 px-2 text-center font-bold text-base">${medals[idx] || (idx + 1)}</td>
         <td class="py-3 px-2">
           <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
-            <span class="font-bold text-gray-800">${escapeHtml(shortName)}</span>
+            ${imgUrl ? `
+              <img
+                src="${escapeAttr(imgUrl)}"
+                alt=""
+                onclick="openDashImageModal('${escapeAttr(imgUrl)}', '${escapeAttr(shortName + (fullName && fullName !== shortName ? ' — ' + fullName : ''))}')"
+                class="w-9 h-9 rounded-lg object-cover shrink-0 border cursor-pointer"
+                style="border-color:${color}"
+              />
+            ` : `<span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>`}
+            <div class="min-w-0">
+              <div class="font-bold text-gray-800 truncate">${escapeHtml(shortName)}</div>
+              ${fullName && fullName !== shortName ? `<div class="text-xs text-gray-400 truncate">${escapeHtml(fullName)}</div>` : ''}
+            </div>
           </div>
-          ${fullName && fullName !== shortName ? `<div class="text-xs text-gray-400 pl-5">${escapeHtml(fullName)}</div>` : ''}
         </td>
         <td class="py-3 px-2">
           <div class="flex items-center gap-2">
@@ -955,6 +1191,21 @@ function exportCsv() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function openDashImageModal(url, caption = '') {
+  const modal = document.getElementById('dash-image-modal');
+  const img = document.getElementById('dash-image-modal-img');
+  const cap = document.getElementById('dash-image-modal-caption');
+  if (!modal || !img) return;
+  img.src = url;
+  if (cap) cap.textContent = caption;
+  modal.classList.remove('hidden');
+}
+
+function closeDashImageModal() {
+  const modal = document.getElementById('dash-image-modal');
+  if (modal) modal.classList.add('hidden');
 }
 
 // ====== Utilities ======
