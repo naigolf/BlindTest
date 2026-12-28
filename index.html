@@ -109,9 +109,12 @@
       <div id="active-session-card" class="bg-gradient-to-br from-tea-700 to-tea-600 text-white rounded-2xl p-4 sm:p-5 shadow-md">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <div class="inline-flex items-center gap-1.5 text-sm font-medium bg-white/15 px-2.5 py-0.5 rounded-full mb-1.5">
-              <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-              <span id="tasting-date-display">-</span>
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+              <span id="tasting-project-display" class="hidden inline-flex items-center gap-1 text-xs font-bold bg-amber-400/25 text-amber-100 border border-amber-300/30 px-2.5 py-0.5 rounded-full"></span>
+              <span class="inline-flex items-center gap-1.5 text-sm font-medium bg-white/15 px-2.5 py-0.5 rounded-full">
+                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                <span id="tasting-date-display">-</span>
+              </span>
             </div>
             <h2 id="tasting-title-display" class="text-xl sm:text-2xl font-bold leading-snug">-</h2>
             <p class="text-tea-100 text-sm mt-1">
@@ -239,22 +242,44 @@
           </button>
         </div>
 
-        <!-- 1 & 2: ชื่อการเทส + วันที่ -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- 1: ชื่อ Project หลัก -->
+        <div class="space-y-2">
+          <label class="block text-base font-bold text-gray-800">
+            1. ชื่อ Project หลัก <span class="text-red-500">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <select
+              id="set-project-select"
+              onchange="onProjectSelectChange(this.value)"
+              class="w-full rounded-xl border border-cream-300 bg-cream-50 px-4 py-3 text-base font-medium focus:outline-none focus:border-tea-500 focus:bg-white"
+            >
+              <option value="__NEW__">+ สร้าง Project ใหม่</option>
+            </select>
+            <input
+              id="set-project-new"
+              type="text"
+              placeholder="พิมพ์ชื่อ Project ใหม่ เช่น ชาเขียว 2026"
+              class="w-full rounded-xl border border-tea-300 bg-tea-50/40 px-4 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
+            />
+          </div>
+        </div>
+
+        <!-- 2 & 3: ชื่อการเทส + วันที่ -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-cream-200">
           <div class="md:col-span-2">
             <label class="block text-base font-bold text-gray-800 mb-1.5">
-              1. ชื่อการเทส <span class="text-red-500">*</span>
+              2. ชื่อการเทส <span class="text-red-500">*</span>
             </label>
             <input
               id="set-test-name"
               type="text"
-              placeholder="เช่น เทสชาเขียว สูตรใหม่"
+              placeholder="เช่น รอบที่ 1 สูตรคั่วอ่อน"
               class="w-full rounded-xl border border-cream-300 bg-cream-50 px-4 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
             />
           </div>
           <div>
             <label class="block text-base font-bold text-gray-800 mb-1.5">
-              2. วันที่ <span class="text-red-500">*</span>
+              3. วันที่ <span class="text-red-500">*</span>
             </label>
             <input
               id="set-test-date"
@@ -264,30 +289,42 @@
           </div>
         </div>
 
-        <!-- 3: รายการสินค้า (ชื่อเรียกสั้น + ชื่อเต็ม) -->
+        <!-- 4: รายการสินค้า (รูปภาพ + ชื่อเรียกสั้น + ชื่อเต็ม) -->
         <div class="pt-3 border-t border-cream-200">
           <label class="block text-base font-bold text-gray-800 mb-2">
-            3. รายการสินค้า <span class="text-red-500">*</span>
+            4. รายการสินค้า (แตะกรอบรูปเพื่อเพิ่มรูป) <span class="text-red-500">*</span>
           </label>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
-            <input
-              id="new-product-short"
-              type="text"
-              placeholder="ชื่อเรียกสั้นๆ (เช่น A1, 3)"
-              onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('new-product-full').focus();}"
-              class="sm:col-span-4 rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
-            />
-            <input
-              id="new-product-full"
-              type="text"
-              placeholder="ชื่อเต็มสินค้า (เช่น ชาเขียวมัทฉะ สูตร 1)"
-              onkeydown="if(event.key==='Enter'){event.preventDefault();addProductsFromInput();}"
-              class="sm:col-span-6 rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
-            />
+          <input id="product-image-file-input" type="file" accept="image/*" class="hidden" onchange="handleProductImageFileSelected(event)" />
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-1">
+              <button
+                id="new-product-img-btn"
+                type="button"
+                onclick="triggerProductImageUpload('NEW')"
+                title="เพิ่มรูปภาพสินค้า"
+                class="tap-btn w-12 h-12 rounded-xl border-2 border-dashed border-tea-300 bg-tea-50/50 hover:bg-tea-100 flex items-center justify-center overflow-hidden shrink-0 text-tea-600"
+              >
+                <i data-lucide="image-plus" class="w-5 h-5"></i>
+              </button>
+              <input
+                id="new-product-short"
+                type="text"
+                placeholder="ชื่อสั้น (A1, 3)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('new-product-full').focus();}"
+                class="w-28 sm:w-36 rounded-xl border border-cream-300 bg-cream-50 px-3 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
+              />
+              <input
+                id="new-product-full"
+                type="text"
+                placeholder="ชื่อเต็มสินค้า"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addProductsFromInput();}"
+                class="flex-1 min-w-0 rounded-xl border border-cream-300 bg-cream-50 px-3 py-3 text-base focus:outline-none focus:border-tea-500 focus:bg-white"
+              />
+            </div>
             <button
               type="button"
               onclick="addProductsFromInput()"
-              class="tap-btn sm:col-span-2 px-4 py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white text-base font-bold shrink-0"
+              class="tap-btn px-5 py-3 rounded-xl bg-tea-600 hover:bg-tea-700 text-white text-base font-bold shrink-0"
             >
               + เพิ่ม
             </button>
@@ -295,11 +332,11 @@
           <div id="settings-products-list" class="space-y-2 min-h-[48px] p-3 rounded-xl bg-cream-50 border border-dashed border-cream-300"></div>
         </div>
 
-        <!-- 4: ประเภทการเทส -->
+        <!-- 5: ประเภทการเทส -->
         <div class="pt-3 border-t border-cream-200">
           <div class="flex items-center justify-between gap-2 mb-3">
             <label class="text-base font-bold text-gray-800">
-              4. ประเภทการเทส <span class="text-red-500">*</span>
+              5. ประเภทการเทส <span class="text-red-500">*</span>
             </label>
             <button
               type="button"
@@ -396,6 +433,19 @@
         >
           ดูหน้าสรุปผล
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Preview Lightbox -->
+  <div id="image-preview-modal" onclick="closeImagePreview()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-up">
+      <div class="bg-cream-100 flex items-center justify-center max-h-[70vh] overflow-hidden">
+        <img id="image-preview-img" src="" alt="" class="max-w-full max-h-[70vh] object-contain" />
+      </div>
+      <div class="p-3.5 flex items-center justify-between gap-2">
+        <div id="image-preview-caption" class="font-bold text-gray-800 text-base truncate"></div>
+        <button type="button" onclick="closeImagePreview()" class="tap-btn px-3.5 py-1.5 rounded-xl bg-cream-200 text-gray-700 text-sm font-bold shrink-0">ปิด</button>
       </div>
     </div>
   </div>
