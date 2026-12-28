@@ -45,7 +45,9 @@ const state = {
   // Settings Editor State
   editingSessionId: null,
   editorProducts: [],
-  editorCriteria: []
+  editorCriteria: [],
+  newProductImageUrl: '',
+  pendingImageTarget: null // 'NEW' หรือ product.id
 };
 
 // ====== Initialization ======
@@ -110,15 +112,74 @@ function normalizeProductForEditor(p) {
       id: p.id,
       short_name: '',
       full_name: String(p.name || '').trim(),
-      name: String(p.name || '').trim()
+      name: String(p.name || '').trim(),
+      image_url: String(p.image_url || '').trim()
     };
   }
   return {
     id: p.id,
     short_name: String(p.short_name || '').trim(),
     full_name: String(p.full_name || p.name || '').trim(),
-    name: String(p.short_name || p.name || p.full_name || '').trim()
+    name: String(p.short_name || p.name || p.full_name || '').trim(),
+    image_url: String(p.image_url || '').trim()
   };
+}
+
+function getUniqueProjects() {
+  const set = new Set();
+  (state.sessions || []).forEach(s => {
+    const p = String(s.project_name || '').trim();
+    if (p) set.add(p);
+  });
+  return Array.from(set);
+}
+
+function populateProjectSelector(selectedProject = '') {
+  const sel = document.getElementById('set-project-select');
+  const newInput = document.getElementById('set-project-new');
+  if (!sel || !newInput) return;
+
+  const projects = getUniqueProjects();
+  const optionsHtml = projects.map(p =>
+    `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`
+  ).join('');
+
+  sel.innerHTML = `${optionsHtml}<option value="__NEW__">+ สร้าง Project ใหม่</option>`;
+
+  if (selectedProject && projects.includes(selectedProject)) {
+    sel.value = selectedProject;
+    newInput.value = '';
+    newInput.classList.add('hidden');
+  } else if (selectedProject) {
+    sel.value = '__NEW__';
+    newInput.value = selectedProject;
+    newInput.classList.remove('hidden');
+  } else {
+    sel.value = '__NEW__';
+    newInput.value = '';
+    newInput.classList.remove('hidden');
+  }
+}
+
+function onProjectSelectChange(val) {
+  const newInput = document.getElementById('set-project-new');
+  if (!newInput) return;
+  if (val === '__NEW__') {
+    newInput.classList.remove('hidden');
+    newInput.focus();
+  } else {
+    newInput.classList.add('hidden');
+  }
+}
+
+function getSelectedProjectName() {
+  const sel = document.getElementById('set-project-select');
+  const newInput = document.getElementById('set-project-new');
+  if (!sel) return '';
+  if (sel.value === '__NEW__') {
+    return (newInput?.value || '').trim();
+  }
+  return (sel.value || '').trim();
 }
 
 async function loadInitialData() {
@@ -234,13 +295,25 @@ function renderTastingView() {
 
   document.getElementById('tasting-title-display').textContent = session.test_name;
   document.getElementById('tasting-date-display').textContent = formatThaiDate(session.test_date);
+  const projEl = document.getElementById('tasting-project-display');
+  if (projEl) {
+    if (session.project_name) {
+      projEl.textContent = session.project_name;
+      projEl.classList.remove('hidden');
+    } else {
+      projEl.classList.add('hidden');
+    }
+  }
   document.getElementById('tasting-product-count').textContent = (session.products || []).length;
   document.getElementById('tasting-criteria-count').textContent = (session.criteria || []).length;
   document.getElementById('tasting-submitted-count').textContent = state.submittedTesters.length;
 
   const pillsEl = document.getElementById('tasting-product-pills');
   pillsEl.innerHTML = (session.products || []).map(p => `
-    <span class="px-2.5 py-1 rounded-lg bg-white/15 text-white text-xs font-medium">${escapeHtml(getProductShortName(p))}</span>
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 text-white text-xs font-medium">
+      ${p.image_url ? `<img src="${escapeAttr(p.image_url)}" alt="" onclick="openImagePreview('${escapeAttr(p.image_url)}', '${escapeAttr(getProductShortName(p))}')" class="w-5 h-5 rounded object-cover cursor-pointer border border-white/30" />` : ''}
+      <span>${escapeHtml(getProductShortName(p))}</span>
+    </span>
   `).join('');
 
   renderTesterList();
@@ -390,7 +463,10 @@ function renderRankingWidget(c, products, productMap) {
               : 'border-cream-300 bg-white hover:border-tea-400 text-gray-800'
         }"
       >
-        <span class="font-bold text-base truncate">${escapeHtml(getProductShortName(p))}</span>
+        <div class="flex items-center gap-2 min-w-0">
+          ${p.image_url ? `<img src="${escapeAttr(p.image_url)}" alt="" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-black/10" />` : ''}
+          <span class="font-bold text-base truncate">${escapeHtml(getProductShortName(p))}</span>
+        </div>
         <span class="rank-badge ${isRanked ? 'bg-white text-tea-700' : 'bg-cream-100 text-gray-400'}">
           ${isRanked ? (rankIdx + 1) : '–'}
         </span>
@@ -530,9 +606,12 @@ function renderRatingWidget(c, products) {
         }
         return `
           <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200">
-            <div class="flex items-center justify-between mb-2.5">
-              <span class="font-bold text-base text-gray-800">${escapeHtml(getProductShortName(p))}</span>
-              <span class="text-sm font-bold ${current ? 'text-amber-700' : 'text-gray-400'}">
+            <div class="flex items-center justify-between mb-2.5 gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${p.image_url ? `<img src="${escapeAttr(p.image_url)}" alt="" onclick="openImagePreview('${escapeAttr(p.image_url)}', '${escapeAttr(getProductShortName(p))}')" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-cream-300 cursor-pointer" />` : ''}
+                <span class="font-bold text-base text-gray-800 truncate">${escapeHtml(getProductShortName(p))}</span>
+              </div>
+              <span class="text-sm font-bold shrink-0 ${current ? 'text-amber-700' : 'text-gray-400'}">
                 ${current ? `${current} / ${maxScore}` : '-'}
               </span>
             </div>
@@ -566,7 +645,10 @@ function renderJarWidget(c, products) {
         const cur = levels[p.id];
         return `
           <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <span class="font-bold text-base text-gray-800">${escapeHtml(getProductShortName(p))}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              ${p.image_url ? `<img src="${escapeAttr(p.image_url)}" alt="" onclick="openImagePreview('${escapeAttr(p.image_url)}', '${escapeAttr(getProductShortName(p))}')" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-cream-300 cursor-pointer" />` : ''}
+              <span class="font-bold text-base text-gray-800 truncate">${escapeHtml(getProductShortName(p))}</span>
+            </div>
             <div class="grid grid-cols-3 gap-2 sm:w-80">
               ${opts.map(o => `
                 <button
@@ -613,8 +695,11 @@ function renderChoiceWidget(c, products) {
                 : 'border-cream-300 bg-white hover:border-rose-300 text-gray-800'
             }"
           >
-            <span class="truncate">${escapeHtml(getProductShortName(p))}</span>
-            <span class="text-lg">${isSel ? '♥' : '○'}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              ${p.image_url ? `<img src="${escapeAttr(p.image_url)}" alt="" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-black/10" />` : ''}
+              <span class="truncate">${escapeHtml(getProductShortName(p))}</span>
+            </div>
+            <span class="text-lg shrink-0">${isSel ? '♥' : '○'}</span>
           </button>
         `;
       }).join('')}
@@ -780,26 +865,32 @@ function loadEditorFromSession(session) {
   state.editingSessionId = session.session_id;
   state.editorProducts = (session.products || []).map(p => normalizeProductForEditor(p));
   state.editorCriteria = JSON.parse(JSON.stringify(session.criteria || []));
+  state.newProductImageUrl = '';
 
+  populateProjectSelector(session.project_name || '');
   const nameEl = document.getElementById('set-test-name');
   const dateEl = document.getElementById('set-test-date');
   const titleEl = document.getElementById('editor-mode-title');
   if (nameEl) nameEl.value = session.test_name || '';
   if (dateEl) dateEl.value = session.test_date || getTodayStr();
   if (titleEl) titleEl.textContent = 'แก้ไขรอบเทส';
+  renderNewProductImageBtn();
 }
 
 function startNewSessionEditor(renderNow = true) {
   state.editingSessionId = null;
   state.editorProducts = [];
   state.editorCriteria = [];
+  state.newProductImageUrl = '';
 
+  populateProjectSelector('');
   const nameEl = document.getElementById('set-test-name');
   const dateEl = document.getElementById('set-test-date');
   const titleEl = document.getElementById('editor-mode-title');
   if (nameEl) nameEl.value = '';
   if (dateEl) dateEl.value = getTodayStr();
   if (titleEl) titleEl.textContent = 'สร้างรอบเทสใหม่';
+  renderNewProductImageBtn();
 
   if (renderNow) {
     renderSettingsView();
@@ -808,12 +899,107 @@ function startNewSessionEditor(renderNow = true) {
 }
 
 function renderSettingsView() {
+  renderNewProductImageBtn();
   renderEditorProducts();
   renderEditorCriteria();
   renderSessionsHistory();
   renderSettingsTesters();
   updateConnectionBadge();
   lucide.createIcons();
+}
+
+function renderNewProductImageBtn() {
+  const btn = document.getElementById('new-product-img-btn');
+  if (!btn) return;
+  if (state.newProductImageUrl) {
+    btn.innerHTML = `<img src="${escapeAttr(state.newProductImageUrl)}" alt="" class="w-full h-full object-cover" />`;
+  } else {
+    btn.innerHTML = `<i data-lucide="image-plus" class="w-5 h-5"></i>`;
+    lucide.createIcons();
+  }
+}
+
+function triggerProductImageUpload(targetId) {
+  state.pendingImageTarget = targetId;
+  const input = document.getElementById('product-image-file-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function resizeImageToJpeg(file, maxDim = 600, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ไฟล์ไม่ใช่รูปภาพที่รองรับ'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const base64Data = dataUrl.split(',')[1];
+        resolve({ dataUrl, base64Data, mimeType: 'image/jpeg' });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleProductImageFileSelected(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const target = state.pendingImageTarget;
+  if (!target) return;
+
+  showToast('กำลังย่อขนาดและอัปโหลดรูปภาพ...', 'info');
+  try {
+    const resized = await resizeImageToJpeg(file, 600, 0.78);
+    const fileName = `tea_${Date.now()}.jpg`;
+    const res = await TeaAPI.uploadProductImage({
+      fileName,
+      mimeType: resized.mimeType,
+      base64Data: resized.base64Data,
+      dataUrl: resized.dataUrl
+    });
+
+    if (target === 'NEW') {
+      state.newProductImageUrl = res.imageUrl;
+      renderNewProductImageBtn();
+    } else {
+      const prod = state.editorProducts.find(p => p.id === target);
+      if (prod) {
+        prod.image_url = res.imageUrl;
+        renderEditorProducts();
+      }
+    }
+    showToast('อัปโหลดรูปภาพเรียบร้อย', 'success');
+  } catch (err) {
+    showToast('อัปโหลดรูปไม่สำเร็จ: ' + err.message, 'error');
+  }
+}
+
+function clearProductImage(id) {
+  const prod = state.editorProducts.find(p => p.id === id);
+  if (!prod) return;
+  prod.image_url = '';
+  renderEditorProducts();
 }
 
 function addProductsFromInput() {
@@ -828,9 +1014,12 @@ function addProductsFromInput() {
     id: 'p' + Date.now() + '_' + Math.floor(Math.random() * 999),
     short_name: shortVal,
     full_name: fullVal || shortVal,
-    name: shortVal || fullVal
+    name: shortVal || fullVal,
+    image_url: state.newProductImageUrl || ''
   });
 
+  state.newProductImageUrl = '';
+  renderNewProductImageBtn();
   if (shortEl) shortEl.value = '';
   if (fullEl) fullEl.value = '';
   if (shortEl) shortEl.focus();
@@ -863,31 +1052,41 @@ function renderEditorProducts() {
     return;
   }
 
-  container.innerHTML = state.editorProducts.map((p, idx) => `
-    <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-tea-200 shadow-2xs">
-      <div class="col-span-4 sm:col-span-3">
-        <input
-          type="text"
-          value="${escapeAttr(p.short_name || '')}"
-          placeholder="ชื่อเรียกสั้น"
-          oninput="updateEditorProductField('${p.id}', 'short_name', this.value)"
-          class="w-full rounded-lg border border-tea-300 bg-tea-50/50 px-2.5 py-2 text-sm sm:text-base font-bold text-tea-800 focus:outline-none focus:border-tea-600 focus:bg-white"
-        />
+  container.innerHTML = state.editorProducts.map(p => `
+    <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-tea-200 shadow-2xs">
+      <div class="relative shrink-0">
+        <button
+          type="button"
+          onclick="triggerProductImageUpload('${p.id}')"
+          title="${p.image_url ? 'เปลี่ยนรูปภาพ' : 'เพิ่มรูปภาพ'}"
+          class="tap-btn w-11 h-11 rounded-lg border-2 ${p.image_url ? 'border-tea-300' : 'border-dashed border-cream-300 bg-cream-50'} flex items-center justify-center overflow-hidden text-gray-400 hover:text-tea-600"
+        >
+          ${p.image_url
+            ? `<img src="${escapeAttr(p.image_url)}" alt="" class="w-full h-full object-cover" />`
+            : `<i data-lucide="image-plus" class="w-5 h-5"></i>`
+          }
+        </button>
+        ${p.image_url ? `<button type="button" onclick="clearProductImage('${p.id}')" title="ลบรูป" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center shadow">✕</button>` : ''}
       </div>
-      <div class="col-span-7 sm:col-span-8">
-        <input
-          type="text"
-          value="${escapeAttr(p.full_name || '')}"
-          placeholder="ชื่อเต็มสินค้า"
-          oninput="updateEditorProductField('${p.id}', 'full_name', this.value)"
-          class="w-full rounded-lg border border-cream-300 bg-cream-50 px-2.5 py-2 text-sm sm:text-base text-gray-800 focus:outline-none focus:border-tea-500 focus:bg-white"
-        />
-      </div>
-      <div class="col-span-1 flex justify-end">
-        <button type="button" onclick="removeEditorProduct('${p.id}')" aria-label="ลบสินค้า" class="w-8 h-8 rounded-lg hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center text-base">✕</button>
-      </div>
+      <input
+        type="text"
+        value="${escapeAttr(p.short_name || '')}"
+        placeholder="ชื่อสั้น"
+        oninput="updateEditorProductField('${p.id}', 'short_name', this.value)"
+        class="w-24 sm:w-32 rounded-lg border border-tea-300 bg-tea-50/50 px-2.5 py-2 text-sm sm:text-base font-bold text-tea-800 focus:outline-none focus:border-tea-600 focus:bg-white shrink-0"
+      />
+      <input
+        type="text"
+        value="${escapeAttr(p.full_name || '')}"
+        placeholder="ชื่อเต็มสินค้า"
+        oninput="updateEditorProductField('${p.id}', 'full_name', this.value)"
+        class="flex-1 min-w-0 rounded-lg border border-cream-300 bg-cream-50 px-2.5 py-2 text-sm sm:text-base text-gray-800 focus:outline-none focus:border-tea-500 focus:bg-white"
+      />
+      <button type="button" onclick="removeEditorProduct('${p.id}')" aria-label="ลบสินค้า" class="w-8 h-8 rounded-lg hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center text-base shrink-0">✕</button>
     </div>
   `).join('');
+
+  lucide.createIcons();
 }
 
 function addCriteriaItem() {
@@ -1108,10 +1307,15 @@ function renderEditorCriteria() {
 }
 
 async function saveCurrentSession() {
+  const projectName = getSelectedProjectName();
   const testName = (document.getElementById('set-test-name').value || '').trim();
   const testDate = document.getElementById('set-test-date').value || getTodayStr();
   const makeActive = document.getElementById('set-make-active').checked;
 
+  if (!projectName) {
+    showToast('กรุณาเลือกหรือตั้งชื่อ Project หลัก', 'error');
+    return;
+  }
   if (!testName) {
     showToast('กรุณาตั้งชื่อการเทส', 'error');
     return;
@@ -1145,7 +1349,8 @@ async function saveCurrentSession() {
           id: p.id,
           name: displayName,
           short_name: shortName,
-          full_name: fullName || shortName
+          full_name: fullName || shortName,
+          image_url: String(p.image_url || '').trim()
         };
       })
       .filter(p => p.name);
@@ -1157,6 +1362,7 @@ async function saveCurrentSession() {
 
     const payload = {
       session_id: state.editingSessionId,
+      project_name: projectName,
       test_name: testName,
       test_date: testDate,
       status: makeActive ? 'active' : 'inactive',
@@ -1193,7 +1399,8 @@ function renderSessionsHistory() {
     return `
       <div class="p-3.5 rounded-xl border ${isActive ? 'border-tea-500 bg-tea-50/50' : 'border-cream-200 bg-cream-50'} flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${s.project_name ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${escapeHtml(s.project_name)}</span>` : ''}
             <span class="font-bold text-sm text-gray-800">${escapeHtml(s.test_name)}</span>
             ${isActive ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-tea-600 text-white font-semibold">กำลังใช้งาน</span>' : ''}
           </div>
@@ -1295,6 +1502,21 @@ function resetDemoData() {
   TeaAPI.resetDemoDb();
   loadInitialData();
   showToast('รีเซ็ตข้อมูลทดลองเรียบร้อย', 'success');
+}
+
+function openImagePreview(url, caption = '') {
+  const modal = document.getElementById('image-preview-modal');
+  const img = document.getElementById('image-preview-img');
+  const cap = document.getElementById('image-preview-caption');
+  if (!modal || !img) return;
+  img.src = url;
+  if (cap) cap.textContent = caption;
+  modal.classList.remove('hidden');
+}
+
+function closeImagePreview() {
+  const modal = document.getElementById('image-preview-modal');
+  if (modal) modal.classList.add('hidden');
 }
 
 // ====== Utilities ======
