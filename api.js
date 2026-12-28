@@ -260,6 +260,18 @@
       });
       saveDemoDb(db);
       return { ok: true, submission_id: subId, saved_rows: payload.answers.length };
+    },
+
+    async uploadProductImage({ fileName, mimeType, base64Data, dataUrl }) {
+      if (!isDemoMode()) {
+        return await gasPost({
+          action: 'uploadProductImage',
+          fileName,
+          mimeType,
+          base64Data
+        });
+      }
+      return { ok: true, imageUrl: dataUrl || `data:${mimeType || 'image/jpeg'};base64,${base64Data}` };
     }
   };
 
